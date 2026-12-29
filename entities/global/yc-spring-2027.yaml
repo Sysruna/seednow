@@ -1,0 +1,53 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-yc-spring-2027
+revision_digest: "sha256:09ac90aaa6f8ceb2313ea5c68bdf7de532539ecb0ea80c104926aca125f4011e"
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality: [any]
+status: open
+audience_role: founder_company
+title: "Y Combinator Spring 2027 배치"
+official_notice_no: null
+governing_agency: "Y Combinator"
+executing_agency: "Y Combinator"
+funding_nature: accelerator_program
+repayable: false
+equity_required: true
+schedule:
+  open_at_utc: null
+  deadline_at_utc: "2027-02-23T04:00:00Z"
+  deadline_raw: "2027-02-22 20:00 PT"
+  deadline_tz: "America/Los_Angeles"
+  is_rolling: false
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: "YC 표준 딜 $500K 투자(지분 약 7%, 설계서 기준)와 3개월 배치 프로그램. 결과 발표 2027-03-12 예정."
+eligibility:
+  founder_stages: [pre_seed, seed, early_3y]
+  regions: "전 세계"
+  domains: ["전 분야"]
+  disqualifiers:
+    - code: prior_recipient
+      reason: "이전 YC 배치에 참여한 창업자는 재지원 대상이 아님(공식 신청 안내 확인)"
+      source_url: "https://www.ycombinator.com/apply"
+  visa_requirements: []
+critical_caveats:
+  - "마감 2027-02-22 20:00 PT(UTC 2027-02-23 04:00), 발표 2027-03-12 예정 — 설계서(2026-12-30) 기준이며 공식 페이지에서 최신 일정 확인 필요."
+  - "표준 조건은 투자 $500K·지분 약 7%이며 세부 조건은 공식 페이지 확인 필요."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://www.ycombinator.com/apply"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://www.ycombinator.com/apply"
+    kind: official_page
+    title: "Apply to Y Combinator"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

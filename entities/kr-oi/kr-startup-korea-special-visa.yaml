@@ -1,0 +1,79 @@
+schema_version: kr-startup-grants/v1
+canonical_id: kr-startup-korea-special-visa-d8-4-s
+revision_digest: "sha256:a21d9676de49c1e25359af5b2cbde126a4f49fc3454f5dbe17a67f975749d6fa"
+layer: L5_GLOBAL_MANUAL
+country_scope: KR
+target_nationality: [foreign_national]
+status: rolling
+audience_role: individual_founder
+title: "스타트업 코리아 특별비자 (D-8-4(S)) 추천"
+official_notice_no: "중소벤처기업부 공고 제2024-592호"
+governing_agency: "중소벤처기업부"
+executing_agency: "중소벤처기업부 · 창업진흥원 (K-Startup)"
+funding_nature: visa_program
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: "수시 모집"
+  deadline_tz: "Asia/Seoul"
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: KRW
+  self_funding_ratio_pct: null
+  summary: "비자 추천(D-8-4(S)) — 학력·OASIS 점수 요건 없이 사업성·혁신성 평가로 중기부 추천서 발급. 추천서 유효기간 12개월, 국내 법인설립 전 신청·해외 재외공관 신청 가능."
+eligibility:
+  founder_stages: [pre_seed, seed, early_3y, growth_7y]
+  regions: "전국"
+  domains: ["기술창업", "신산업"]
+  disqualifiers:
+    - code: excluded_industry
+      reason: "일반유흥주점업·무도유흥주점업·기타 사행시설 등 「중소기업창업 지원법」 시행령 제4조 제외 업종은 신청 불가"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    - code: credit_default
+      reason: "금융기관 등으로부터 채무불이행으로 규제 중인 자(기업)는 신청 제외"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    - code: tax_delinquency
+      reason: "국세 또는 지방세 체납 중인 자(기업)는 신청 제외"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    - code: age_or_stage_mismatch
+      reason: "신청일 기준 창업 7년 이내 기업(신산업 분야 10년 이내) 대표자여야 함 — 업력 초과 시 제외"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+  visa_requirements:
+    - visa_or_status: "D-8-4(S) 스타트업 코리아 특별비자"
+      requirement: "중기부 추천서 필요(사업성·혁신성 평가, 학력·OASIS 점수 불필요). 국내 법인설립 전에도 신청 가능(6개월 내 설립 조건), 해외 재외공관 신청 가능, 추천서 유효기간 12개월"
+      reason: "중소벤처기업부 「스타트업 코리아 특별비자 추천」 수시 신청 공고 (공고 제2024-592호)"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    - visa_or_status: "D-8-4 기술창업비자"
+      requirement: "국내 전문학사 이상 또는 국외 학사 이상 학위(또는 관계 중앙행정기관 장 추천) + 점수제 300점 중 60점 이상 및 필수항목 1개 이상 + 국내 법인 신규 설립·법인등기·사업자등록 완료"
+      reason: "창업이민종합지원시스템(OASIS) 공고의 D-8-4 비자 요건"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    - visa_or_status: "D-10-2 기술창업준비비자"
+      requirement: "OASIS-4(창업소양교육 10점)·OASIS-5(창업멘토링 15점) 등 OASIS 프로그램 이수로 준비 점수 확보"
+      reason: "OASIS 4&5 참여자 모집 공고(창업진흥원 공고 제2026-023호)"
+      source_url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+critical_caveats:
+  - "추천서가 곧 비자 발급을 보장하지 않음 — 출입국·외국인청(해외는 재외공관) 비자 심사 별도."
+  - "대한민국 국적을 가지지 않은 (예비)창업기업 대표자 대상. 공동대표는 요건 충족 시 최대 3명까지 신청 가능."
+  - "2024-12-03 공고 기준이며 최신 공고·요건은 K-Startup에서 확인해야 함."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://www.k-startup.go.kr/"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+    kind: official_page
+    title: "K-Startup 진행중 공고 목록 (스타트업 코리아 특별비자 추천)"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+  - url: "https://www.k-startup.go.kr/"
+    kind: official_page
+    title: "K-Startup 창업지원포털"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

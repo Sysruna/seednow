@@ -1,0 +1,53 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-nvidia-inception
+revision_digest: "sha256:44c8fc4b38c58425ea12a14f95a3002eb54656be78af9974f629e359864f1f5e"
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality: [any]
+status: rolling
+audience_role: founder_company
+title: "NVIDIA Inception (엔비디아 스타트업 프로그램)"
+official_notice_no: null
+governing_agency: "NVIDIA"
+executing_agency: "NVIDIA"
+funding_nature: credit
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: "상시 모집 (rolling)"
+  deadline_tz: "America/Los_Angeles"
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: "무료·무지분 멤버십. NVIDIA 기술·엔지니어링 지원과 단계별 파트너 클라우드 크레딧(설계서 기준 최대 $100K 수준), VC 네트워크·런칭 지원."
+eligibility:
+  founder_stages: [pre_seed, seed, early_3y, growth_7y]
+  regions: "전 세계"
+  domains: ["AI", "딥테크", "로보틱스", "데이터사이언스"]
+  disqualifiers:
+    - code: age_or_stage_mismatch
+      reason: "설계서(2026-12-30) 기준 법인 설립 10년 미만 스타트업 대상 — 업력 초과 시 제외될 수 있음"
+      source_url: "https://www.nvidia.com/en-us/startups/"
+  visa_requirements: []
+critical_caveats:
+  - "무료·무지분 멤버십이지만 클라우드 크레딧 등 혜택은 파트너·단계·지역에 따라 변동될 수 있음(공식 페이지 확인)."
+  - "설계서(2026-12-30) 기준 운영 중 프로그램이며, 세부 자격은 NVIDIA 공식 페이지에서 확인해야 함."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://www.nvidia.com/en-us/startups/"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://www.nvidia.com/en-us/startups/"
+    kind: official_page
+    title: "NVIDIA for Startups — NVIDIA Inception"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

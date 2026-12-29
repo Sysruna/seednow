@@ -1,0 +1,52 @@
+schema_version: kr-startup-grants/v1
+canonical_id: kr-antler-korea
+revision_digest: "sha256:8e6d86162d12655afb7baeae2000fed41f5550c2928a888b28b1b309cfa088a7"
+layer: L4_PRIVATE_OPERATOR
+country_scope: KR
+target_nationality: [any]
+status: rolling
+audience_role: founder_company
+title: "Antler Korea (앤틀러 코리아)"
+official_notice_no: null
+governing_agency: "Antler"
+executing_agency: "Antler Korea"
+funding_nature: accelerator_program
+repayable: false
+equity_required: true
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: "상시 접수 (배치별 모집)"
+  deadline_tz: "Asia/Seoul"
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: KRW
+  self_funding_ratio_pct: null
+  summary: "예비·초기 창업자 대상 액셀러레이터 프로그램·초기 지분 투자(배치별 일정·조건은 공식 페이지 확인)."
+eligibility:
+  founder_stages: [pre_seed, seed]
+  regions: "한국 (서울 배치)"
+  domains: ["전 분야"]
+  disqualifiers:
+    - code: age_or_stage_mismatch
+      reason: "예비·초기 단계 설립 2년 이내 스타트업 중심 모집 — 업력 초과 시 별도 확인 필요"
+      source_url: "https://www.antler.co/location/korea"
+  visa_requirements: []
+critical_caveats:
+  - "배치 일정·투자 조건은 공식 페이지에서 확인해야 함."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://www.antler.co/location/korea"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://www.antler.co/location/korea"
+    kind: official_page
+    title: "Antler Korea"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

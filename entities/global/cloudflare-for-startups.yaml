@@ -1,0 +1,52 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-cloudflare-for-startups
+revision_digest: "sha256:b843296ee957becccc073a06997b37a6d4935288a9727d20e94f31191303fd6b"
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality: [any]
+status: rolling
+audience_role: founder_company
+title: "Cloudflare for Startups (클라우드플레어 스타트업 크레딧)"
+official_notice_no: null
+governing_agency: "Cloudflare"
+executing_agency: "Cloudflare for Startups"
+funding_nature: credit
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: "상시 모집 (rolling)"
+  deadline_tz: "America/Los_Angeles"
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: "스타트업 크레딧 $5K–$250K(설계서 기준) 및 Cloudflare 개발자 플랫폼·기술 지원."
+eligibility:
+  founder_stages: [pre_seed, seed, early_3y, growth_7y]
+  regions: "전 세계"
+  domains: ["전 분야", "클라우드", "보안", "엣지컴퓨팅"]
+  disqualifiers:
+    - code: prior_recipient
+      reason: "크레딧 수령 이력·중복 신청 제한이 있을 수 있음(공식 페이지 확인)"
+      source_url: "https://www.cloudflare.com/forstartups/"
+  visa_requirements: []
+critical_caveats:
+  - "크레딧 상한($5K–$250K)은 트랙·파트너·라운드에 따라 다르므로 공식 페이지에서 최신 조건 확인 필요(설계서 기준)."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://www.cloudflare.com/forstartups/"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://www.cloudflare.com/forstartups/"
+    kind: official_page
+    title: "Cloudflare for Startups"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

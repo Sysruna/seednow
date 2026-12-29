@@ -1,0 +1,39 @@
+SeedNow — clean-room open-source startup grants, credits, accelerators & visas aggregator.
+Copyright 2026 Sysruna Contributors
+
+Licensed under a dual licence model:
+
+  src/**, schemas/**, scripts/**, tests/**, .github/**, Dockerfile,
+  docker-compose.example.yml, pyproject.toml          Apache-2.0 (LICENSE)
+  entities/**, dist/**, release data artifacts        CC-BY-4.0   (DATA-LICENSE.md)
+  README.md, docs/**, root Markdown                   CC-BY-4.0
+
+This is a clean-room implementation. No third-party source code or dataset has been
+copied into this repository. External projects and specifications were read only for
+architectural patterns and audit notes:
+
+1. sourec/startup-credits (MIT code / CC BY 4.0 data) — inspired the dual-licence
+   separation (Apache-2.0 code + CC BY 4.0 facts) and the "sources[] + verified_at"
+   provenance convention. No code or data copied.
+2. djfksjd/ir-search, djfksjd/sole-search, Johndefine404/jiwon-meo, leokim90/gov-data-mcp,
+   boam79/gov_support_mcp, avinash201199/awesome-startup-credits,
+   dakshshah96/awesome-startup-credits, aideinxai/bootstrapped-credits,
+   start-up-concierge-go-mcp (lookym621-lab) — audited as prior art for coverage and
+   licence/robots guardrails. No code, text or listings copied.
+3. Public data portals and program operators referenced via official URLs only:
+   - 공공데이터포털 (data.go.kr) — K-Startup 공고정보 (서비스 15125364), 보조금24 (서비스 15113968)
+   - 기업마당 (bizinfo.go.kr) bizinfoApi.do
+   - K-Startup (k-startup.go.kr), 중소벤처기업부 (mss.go.kr)
+   - 프로그램 운영사 공식 페이지 (NVIDIA, AWS, Cloudflare, Microsoft, Google, Y Combinator,
+     NAVER D2SF, Antler, METI/JETRO, IRCC 등)
+
+Standards referenced (vocabulary only, no vendored text):
+
+- JSON Schema Draft 2020-12 — https://json-schema.org/draft/2020-12/
+- Model Context Protocol (MCP) — https://modelcontextprotocol.io/
+- Creative Commons CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+- Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+- Developer Certificate of Origin 1.1 — https://developercertificate.org/
+
+Service names, product names and trademarks mentioned in records are the property of
+their respective owners and are used descriptively. Mention is not an endorsement.

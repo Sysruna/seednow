@@ -1,0 +1,52 @@
+schema_version: kr-startup-grants/v1
+canonical_id: kr-naver-d2sf
+revision_digest: "sha256:64b8cb2324b4d00c6594c3d3d3644bc1b380cfc70fe656f705703dab81dd185b"
+layer: L4_PRIVATE_OPERATOR
+country_scope: KR
+target_nationality: [kr_entity, foreign_entity]
+status: rolling
+audience_role: founder_company
+title: "네이버 D2SF (D2 Startup Factory)"
+official_notice_no: null
+governing_agency: "NAVER"
+executing_agency: "NAVER D2SF"
+funding_nature: equity_investment
+repayable: false
+equity_required: true
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: "상시 접수 (rolling)"
+  deadline_tz: "Asia/Seoul"
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: KRW
+  self_funding_ratio_pct: null
+  summary: "초기 테크 스타트업 대상 전략적 지분 투자 및 네이버 생태계 협업(투자 규모·조건은 개별 협의, 비공개)."
+eligibility:
+  founder_stages: [pre_seed, seed, early_3y]
+  regions: "한국 중심 (글로벌 팀 지원 가능)"
+  domains: ["AI", "커머스", "콘텐츠", "딥테크"]
+  disqualifiers:
+    - code: other
+      reason: "투자 심의 대상으로 팀·기술·시장성 평가를 통과한 법인만 투자 — 개인·예비단계 비법인 신청 불가"
+      source_url: "https://d2sf.naver.com/"
+  visa_requirements: []
+critical_caveats:
+  - "투자 조건·규모는 비공개이며 공식 페이지의 상시 접수 안내 기준."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://d2sf.naver.com/"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://d2sf.naver.com/"
+    kind: official_page
+    title: "NAVER D2SF"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

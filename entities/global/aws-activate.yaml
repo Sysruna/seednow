@@ -1,0 +1,53 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-aws-activate
+revision_digest: "sha256:6a98af7f7b96453d89720ef7aa116b7d9737451a03246fecc727a01c0c1ecf12"
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality: [any]
+status: rolling
+audience_role: founder_company
+title: "AWS Activate (아마존웹서비스 스타트업 크레딧)"
+official_notice_no: null
+governing_agency: "Amazon Web Services (AWS)"
+executing_agency: "AWS Activate"
+funding_nature: credit
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: "상시 모집 (rolling)"
+  deadline_tz: "America/Los_Angeles"
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: "Founders $1K–$5K, Portfolio 최대 $100K–$200K AWS 크레딧·기술 지원(설계서 기준; Portfolio는 VC·액셀러레이터 제휴 경로·조건별)."
+eligibility:
+  founder_stages: [pre_seed, seed, early_3y, growth_7y]
+  regions: "전 세계"
+  domains: ["전 분야", "클라우드", "AI"]
+  disqualifiers:
+    - code: prior_recipient
+      reason: "AWS Activate 크레딧은 기존 수령 이력·동일 법인 중복 수령이 제한될 수 있음(공식 이용약관 확인)"
+      source_url: "https://aws.amazon.com/startups/credits"
+  visa_requirements: []
+critical_caveats:
+  - "Founders 티어는 $1K–$5K, Portfolio 티어는 최대 $100K–$200K 수준으로 알려져 있으며(설계서 기준) 공식 페이지에서 최신 조건 확인 필요."
+  - "Portfolio 티어는 VC·액셀러레이터 등 제휴 기관 경유가 필요할 수 있음."
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: "2026-12-30T00:00:00Z"
+  apply_url: "https://aws.amazon.com/startups/credits"
+  authority_verified: true
+  robots_allowed: true
+sources:
+  - url: "https://aws.amazon.com/startups/credits"
+    kind: official_page
+    title: "AWS Activate — Startup Credits"
+    verified_at_utc: "2026-12-30T00:00:00Z"
+merged_sources: []

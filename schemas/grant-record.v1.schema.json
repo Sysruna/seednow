@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Sysruna/seednow/main/schemas/grant-record.v1.schema.json",
+  "title": "SeedNow Grant Record v1",
+  "description": "Canonical, provider-neutral record for a startup grant, credit, accelerator or visa program. Code: Apache-2.0. Data: CC BY 4.0. Facts only — never redistribute source attachments or personal data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "canonical_id",
+    "revision_digest",
+    "layer",
+    "country_scope",
+    "target_nationality",
+    "status",
+    "audience_role",
+    "title",
+    "funding_nature",
+    "repayable",
+    "equity_required",
+    "schedule",
+    "support_terms",
+    "eligibility",
+    "critical_caveats",
+    "attachments_meta",
+    "compliance",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "kr-startup-grants/v1",
+      "description": "Versioned canonical record schema id."
+    },
+    "canonical_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{1,118}[a-z0-9])$",
+      "description": "Globally unique, stable, ASCII kebab-case id. Never reused for another call."
+    },
+    "revision_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "sha256 over canonical JSON (sorted keys, no whitespace) excluding this field."
+    },
+    "layer": {
+      "enum": [
+        "L1_GOV_API",
+        "L2_RD_AGENCY_PUBCORP",
+        "L3_REGIONAL_LOCAL",
+        "L4_PRIVATE_OPERATOR",
+        "L5_GLOBAL_MANUAL"
+      ],
+      "description": "Collection pipeline layer (L1 official APIs .. L5 curated global YAML)."
+    },
+    "country_scope": {
+      "type": "string",
+      "pattern": "^(GLOBAL|MULTI|[A-Z]{2})$",
+      "description": "ISO 3166-1 alpha-2 country code, or GLOBAL / MULTI."
+    },
+    "target_nationality": {
+      "description": "Applicant nationality/residency class: kr_citizen (내국인), foreign_national (외국인 개인), kr_entity (국내 법인·사업자), foreign_entity (해외 법인), kr_resident (국내 거주자), any.",
+      "oneOf": [
+        {
+          "enum": [
+            "kr_citizen",
+            "foreign_national",
+            "kr_entity",
+            "foreign_entity",
+            "kr_resident",
+            "any"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "kr_citizen",
+              "foreign_national",
+              "kr_entity",
+              "foreign_entity",
+              "kr_resident",
+              "any"
+            ]
+          }
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "upcoming",
+        "open",
+        "closing_soon",
+        "rolling",
+        "closed_early",
+        "expired",
+        "paused_or_discontinued"
+      ],
+      "description": "7-state lifecycle status (Active-Only pruning)."
+    },
+    "audience_role": {
+      "enum": [
+        "founder_company",
+        "individual_founder",
+        "researcher_team",
+        "student_team",
+        "nonprofit_org",
+        "operating_agency"
+      ],
+      "description": "operating_agency notices are routed to active_operators.jsonl, never to founder feeds."
+    },
+    "title": { "type": "string", "minLength": 2 },
+    "official_notice_no": {
+      "type": ["string", "null"],
+      "description": "Official announcement number (e.g. 중소벤처기업부 공고 제2026-693호)."
+    },
+    "governing_agency": { "type": "string", "minLength": 1 },
+    "executing_agency": { "type": ["string", "null"] },
+    "funding_nature": {
+      "enum": [
+        "grant",
+        "voucher_grant",
+        "subsidy",
+        "credit",
+        "equity_investment",
+        "loan",
+        "accelerator_program",
+        "visa_program",
+        "in_kind",
+        "prize",
+        "other"
+      ],
+      "description": "Funding nature. 분리 원칙: 지원 주체 역할(audience_role)과 지원 성격(funding_nature)을 섞지 않는다."
+    },
+    "repayable": { "type": "boolean" },
+    "equity_required": { "type": "boolean" },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["open_at_utc", "deadline_at_utc", "deadline_raw", "deadline_tz", "is_rolling", "early_close_risk"],
+      "properties": {
+        "open_at_utc": { "type": ["string", "null"] },
+        "deadline_at_utc": { "type": ["string", "null"] },
+        "deadline_raw": { "type": ["string", "null"] },
+        "deadline_tz": { "type": "string", "minLength": 3 },
+        "is_rolling": { "type": "boolean" },
+        "early_close_risk": { "type": "boolean" }
+      }
+    },
+    "support_terms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_amount_krw", "max_amount_currency", "self_funding_ratio_pct", "summary"],
+      "properties": {
+        "max_amount_krw": { "type": ["number", "null"], "minimum": 0 },
+        "max_amount_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "self_funding_ratio_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "summary": { "type": "string", "minLength": 1 }
+      }
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["founder_stages", "regions", "domains", "disqualifiers", "visa_requirements"],
+      "properties": {
+        "founder_stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "e.g. pre_seed, seed, early_3y, growth_7y, sme_all, any"
+        },
+        "regions": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          ]
+        },
+        "domains": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "disqualifiers": {
+          "type": "array",
+          "description": "Structured disqualification grounds (결격사유) with a cited reason and official source URL.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "reason", "source_url"],
+            "properties": {
+              "code": {
+                "enum": [
+                  "tax_delinquency",
+                  "credit_default",
+                  "duplicate_grant_same_year",
+                  "prior_recipient",
+                  "excluded_industry",
+                  "closed_or_suspended",
+                  "age_or_stage_mismatch",
+                  "missing_local_entity",
+                  "visa_status_mismatch",
+                  "language_requirement_not_met",
+                  "capital_below_threshold",
+                  "criminal_or_sanction_history",
+                  "other"
+                ]
+              },
+              "reason": { "type": "string", "minLength": 1 },
+              "source_url": { "type": "string", "pattern": "^https://" }
+            }
+          }
+        },
+        "visa_requirements": {
+          "type": "array",
+          "description": "Visa / residence-status / language / capital requirements for foreign founders (D-8-4, OASIS, Startup Korea Special Visa, Japan 30M yen / JLPT B2, etc.).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["visa_or_status", "requirement", "reason", "source_url"],
+            "properties": {
+              "visa_or_status": { "type": "string", "minLength": 1 },
+              "requirement": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 },
+              "source_url": { "type": "string", "pattern": "^https://" }
+            }
+          }
+        }
+      }
+    },
+    "critical_caveats": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "자격·자부담·중복수혜 등 신청 전 반드시 확인할 함정."
+    },
+    "attachments_meta": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["filename", "url", "robots_allowed", "parse_status"],
+        "properties": {
+          "filename": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "pattern": "^https://" },
+          "robots_allowed": { "type": "boolean" },
+          "parse_status": {
+            "enum": [
+              "parsed",
+              "extracted_summary_only",
+              "manual_check_required",
+              "skipped_robots_disallowed",
+              "failed"
+            ]
+          },
+          "extracted_summary": { "type": "string" }
+        }
+      },
+      "description": "Deep-link metadata only. Never store or redistribute the source binary."
+    },
+    "compliance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license_kogl", "pii_stripped", "verified_at_utc", "apply_url"],
+      "properties": {
+        "license_kogl": {
+          "enum": [
+            "UNSPECIFIED_FACT_ONLY",
+            "KOGL_TYPE_1",
+            "KOGL_TYPE_2",
+            "KOGL_TYPE_3",
+            "KOGL_TYPE_4",
+            "CC_BY_4_0",
+            "CC0_1_0",
+            "PUBLIC_DOMAIN",
+            "OGL_UK_3_0"
+          ]
+        },
+        "pii_stripped": { "const": true },
+        "verified_at_utc": { "type": "string" },
+        "apply_url": { "type": "string", "pattern": "^https://" },
+        "authority_verified": { "type": "boolean" },
+        "robots_allowed": { "type": "boolean" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "kind", "verified_at_utc"],
+        "properties": {
+          "url": { "type": "string", "pattern": "^https://" },
+          "kind": {
+            "enum": ["official_api", "official_page", "official_notice", "official_pdf"]
+          },
+          "title": { "type": "string" },
+          "verified_at_utc": { "type": "string" },
+          "fetched_at_utc": { "type": "string" }
+        }
+      }
+    },
+    "merged_sources": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^https://" },
+      "description": "Other portal URLs folded into this canonical record during dedup."
+    },
+    "coverage_status": {
+      "enum": ["complete", "partial", "stale_unverified", "manual_check"],
+      "description": "Collection coverage proof attached to the record; stale_unverified is quarantined from the new feed."
+    }
+  }
+}

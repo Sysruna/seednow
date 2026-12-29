@@ -1,0 +1,40 @@
+schema_version: seednow/tombstones/v1
+updated_at_utc: "2026-12-30T00:00:00Z"
+# Permanent block list — community PRs cannot re-open these calls.
+# To change an entry, a maintainer must remove it here with an official source.
+tombstones:
+  - canonical_id: ca-startup-visa
+    title: "캐나다 Start-Up Visa (SUV)"
+    country_scope: CA
+    status: paused_or_discontinued
+    effective_at_utc: "2026-06-30T00:00:00Z"
+    reason: "캐나다 이민부가 2026-06-30 프로그램 중단·지정기관 종료를 통지함"
+    aliases: ["Start-Up Visa", "캐나다 창업비자", "SUV"]
+    permanent: true
+    sources:
+      - url: "https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/start-visa/participate/suspension-loss-designation.html"
+        verified_at_utc: "2026-12-30T00:00:00Z"
+  - canonical_id: kr-mss-prebiz-2027
+    title: "2027년 중기부 예비창업패키지"
+    country_scope: KR
+    status: paused_or_discontinued
+    effective_at_utc: "2026-12-24T00:00:00Z"
+    reason: "2027년 창업지원사업 통합공고(중기부 공고 제2026-693호) 사업 목록에서 제외 — 모두의 창업 프로젝트로 통합"
+    aliases: ["예비창업패키지", "2027 예비창업패키지"]
+    permanent: true
+    sources:
+      - url: "https://www.mss.go.kr/"
+        verified_at_utc: "2026-12-30T00:00:00Z"
+      - url: "https://www.k-startup.go.kr/"
+        verified_at_utc: "2026-12-30T00:00:00Z"
+  - canonical_id: nl-nlnet-ngi-zero-commons-fund
+    title: "NLnet NGI Zero Commons Fund"
+    country_scope: MULTI
+    status: paused_or_discontinued
+    effective_at_utc: "2026-06-01T00:00:00Z"
+    reason: "2026-06-01 최종 종료 (NLnet 공식 공지; 후속은 NGI Zero 계열 신규 펀드 확인 필요)"
+    aliases: ["NLnet NGIO Commons Fund", "NGI Zero Commons Fund"]
+    permanent: true
+    sources:
+      - url: "https://nlnet.nl/commonsfund/"
+        verified_at_utc: "2026-12-30T00:00:00Z"

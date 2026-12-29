@@ -1,0 +1,8 @@
+# Default ownership (founding maintainers)
+* @Sysruna/maintainers
+
+/schemas/ @Sysruna/maintainers
+/src/ @Sysruna/maintainers
+/tests/ @Sysruna/maintainers
+/.github/workflows/ @Sysruna/maintainers
+/entities/tombstones_permanent.yaml @Sysruna/maintainers

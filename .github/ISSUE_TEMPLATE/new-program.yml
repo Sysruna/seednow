@@ -1,0 +1,51 @@
+name: New program
+description: Suggest a startup grant, credit, accelerator or visa program
+title: "[program] "
+labels: ["new-program"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Program title
+    validations:
+      required: true
+  - type: input
+    id: official
+    attributes:
+      label: Official URL (https)
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: funding_nature
+    attributes:
+      label: Funding nature
+      options:
+        - grant
+        - voucher_grant
+        - subsidy
+        - credit
+        - equity_investment
+        - loan
+        - accelerator_program
+        - visa_program
+        - in_kind
+        - prize
+        - other
+    validations:
+      required: true
+  - type: checkboxes
+    id: nationality
+    attributes:
+      label: Target nationality / entity
+      options:
+        - label: kr_citizen (내국인)
+        - label: foreign_national (외국인 개인)
+        - label: kr_entity (국내 법인·사업자)
+        - label: foreign_entity (해외 법인)
+        - label: any
+  - type: textarea
+    id: eligibility
+    attributes:
+      label: Eligibility, disqualifiers and visa requirements
+      description: 결격사유·비자 요건을 아는 만큼 적어 주세요.

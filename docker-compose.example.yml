@@ -1,0 +1,22 @@
+# Example stack for a self-hosted reverse proxy / sysruna-hub-net style deployment.
+# Copy next to a checked-out repository and adjust names; never commit real `.env` values.
+services:
+  sysruna-seednow:
+    build: .
+    image: sysruna-seednow:latest
+    container_name: sysruna-seednow
+    restart: unless-stopped
+    environment:
+      SEEDNOW_DATA_DIR: /app/dist
+      SEEDNOW_HOST: 0.0.0.0
+      SEEDNOW_PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - sysruna-hub-net
+    mem_limit: 128m
+    cpus: "0.5"
+
+networks:
+  sysruna-hub-net:
+    external: true
