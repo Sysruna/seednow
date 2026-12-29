@@ -215,3 +215,48 @@ def test_l5_yaml_load_and_preflight(root, tmp_path):
     assert rep["ok"] is False
     assert any("affiliate" in e for e in rep["errors"])
     assert any("revision_digest mismatch" in e for e in rep["errors"])
+
+
+def test_kstartup_real_v02_snake_case_payload():
+    payload = {
+        "currentCount": 1,
+        "matchCount": 1,
+        "page": 1,
+        "perPage": 100,
+        "totalCount": 30803,
+        "data": [
+            {
+                "pbanc_sn": "180035",
+                "biz_pbanc_nm": "[글로벌네트워킹] UKF New Year Networking 2027 참여 기업 모집",
+                "intg_pbanc_biz_nm": "[글로벌네트워킹] UKF New Year Networking 2027 참여 기업 모집",
+                "pbanc_ntrp_nm": "주식회사 유나이티드코리안파운더스",
+                "sprv_inst": "민간",
+                "pbanc_rcpt_bgng_dt": "20261222",
+                "pbanc_rcpt_end_dt": "20270109",
+                "detl_pg_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180035",
+                "supt_biz_clsfc": "행사ㆍ네트워크",
+                "supt_regin": "전국",
+                "biz_enyy": "예비창업자,1년미만,2년미만,3년미만,5년미만,7년미만,10년미만",
+                "biz_trgt_age": "만 20세 미만,만 20세 이상 ~ 만 39세 이하,만 40세 이상",
+                "rcrt_prgs_yn": "Y",
+                "aply_excl_trgt_ctnt": "None",
+                "aply_trgt_ctnt": "미국 진출을 준비 중인 한국 스타트업 창업자",
+                "support_ctnt": "한미 스타트업 네트워킹 및 연사 세션 참여",
+            }
+        ],
+    }
+    recs = l1_kstartup.parse_kstartup_payload(payload, now=NOW)
+    assert len(recs) == 1
+    r = recs[0]
+    assert validate_record(r) == []
+    assert r["canonical_id"] == "kr-kstartup-180035"
+    assert r["official_notice_no"] == "180035"
+    assert r["governing_agency"] == "주식회사 유나이티드코리안파운더스"
+    assert r["schedule"]["open_at_utc"] == "2026-12-21T15:00:00Z"
+    assert r["schedule"]["deadline_at_utc"] == "2027-01-09T09:00:00Z"
+    assert r["status"] == "open"
+    assert r["eligibility"]["founder_stages"] == ["pre_seed", "seed", "early_3y", "growth_7y"]
+    assert r["eligibility"]["domains"] == ["행사ㆍ네트워크"]
+    assert any(c.startswith("업력 조건:") for c in r["critical_caveats"])
+    assert "age_or_stage_mismatch" in {d["code"] for d in r["eligibility"]["disqualifiers"]}
+    assert r["compliance"]["apply_url"].startswith("https://www.k-startup.go.kr/")

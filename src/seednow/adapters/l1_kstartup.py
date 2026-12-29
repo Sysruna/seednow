@@ -94,6 +94,31 @@ def _clean_url(value: Any, fallback: str = KSTARTUP_HOME) -> str:
     return s
 
 
+def _stages_from_enyy(raw: Any) -> list[str]:
+    """Map K-Startup 업력구분(biz_enyy) to canonical founder stages."""
+    if not raw:
+        return ["any"]
+    s = str(raw)
+    if "예비" in s:
+        stages = ["pre_seed", "seed"]
+    else:
+        stages = []
+    if "3년미만" in s or "3년 이하" in s:
+        stages.append("early_3y")
+    if "7년미만" in s or "7년 이하" in s:
+        stages.append("growth_7y")
+    if "10년미만" in s or "10년 이하" in s:
+        stages.append("growth_7y")
+    if not stages:
+        return ["any"]
+    # de-dup while keeping order
+    out: list[str] = []
+    for x in stages:
+        if x not in out:
+            out.append(x)
+    return out
+
+
 def _canonical_id(notice_no: Any, title: str, end_raw: Any) -> str:
     slug = slugify(str(notice_no)) if notice_no else ""
     if slug:
@@ -117,21 +142,64 @@ def parse_kstartup_payload(
     for item in items:
         if not isinstance(item, dict):
             continue
-        title = _pick(item, ("pbancNm", "intgrtPbancNm", "bizNm", "title", "공고명"))
+        title = _pick(
+            item,
+            ("biz_pbanc_nm", "intg_pbanc_biz_nm", "pbancNm", "intgrtPbancNm", "bizNm", "title", "공고명"),
+        )
         if not title:
             continue
         title = re.sub(r"\s+", " ", str(title)).strip()
-        notice_no = _pick(item, ("pbancSn", "intgrtPbancSn", "pbancNo", "noticeNo", "공고번호"))
-        agency = _pick(item, ("pbancInstNm", "sprvInstNm", "insttNm", "주관기관")) or "창업진흥원"
-        exec_agency = _pick(item, ("operInstNm", "excInsttNm", "주최기관"))
-        open_raw = _pick(item, ("aplyBgngDt", "rcptBgngDt", "reqstBeginDe", "aplyBeginDt"))
-        end_raw = _pick(item, ("aplyEndDt", "rcptEndDt", "reqstEndDe", "aplyEndDe"))
-        url = _clean_url(
-            _pick(item, ("detlUrl", "url", "link", "pbancUrl", "상세URL")), KSTARTUP_HOME
+        notice_no = _pick(
+            item, ("pbanc_sn", "pbancSn", "intgrtPbancSn", "pbancNo", "noticeNo", "공고번호")
         )
-        summary = _pick(item, ("pbancCn", "bizCn", "summary", "supportCn")) or ""
+        agency = (
+            _pick(item, ("pbanc_ntrp_nm", "pbancInstNm", "sprv_inst", "sprvInstNm", "insttNm", "주관기관"))
+            or "창업진흥원"
+        )
+        exec_agency = _pick(item, ("sprv_inst", "operInstNm", "excInsttNm", "주최기관"))
+        open_raw = _pick(
+            item, ("pbanc_rcpt_bgng_dt", "aplyBgngDt", "rcptBgngDt", "reqstBeginDe", "aplyBeginDt")
+        )
+        end_raw = _pick(
+            item, ("pbanc_rcpt_end_dt", "aplyEndDt", "rcptEndDt", "reqstEndDe", "aplyEndDe")
+        )
+        url = _clean_url(
+            _pick(item, ("detl_pg_url", "detlUrl", "biz_aply_url", "url", "link", "pbancUrl", "상세URL")),
+            KSTARTUP_HOME,
+        )
+        summary = _pick(item, ("pbanc_ctnt", "support_ctnt", "aply_trgt_ctnt", "pbancCn", "bizCn", "summary", "supportCn")) or ""
         summary = re.sub(r"\s+", " ", str(summary)).strip()[:280]
-        domain = _pick(item, ("bizClsfNm", "supportFieldNm", "fieldNm", "hashtags"))
+        domain = _pick(item, ("supt_biz_clsfc", "bizClsfNm", "supportFieldNm", "fieldNm", "hashtags"))
+        region_raw = _pick(item, ("supt_regin",))
+        exclusion_raw = _pick(item, ("aply_excl_trgt_ctnt",))
+        enyy_raw = _pick(item, ("biz_enyy",))
+        age_raw = _pick(item, ("biz_trgt_age",))
+        prgs_raw = _pick(item, ("rcrt_prgs_yn",))
+        closed_flag = str(prgs_raw).strip().upper() == "N" if prgs_raw is not None else False
+        if str(exclusion_raw).strip() in ("None", "null", ""):
+            exclusion_raw = None
+        if str(age_raw).strip() in ("None", "null", ""):
+            age_raw = None
+        if str(region_raw).strip() in ("None", "null", ""):
+            region_raw = None
+        disqualifiers = infer_disqualifiers(
+            " ".join(str(x) for x in (title, summary, exclusion_raw, age_raw) if x), url
+        )
+        if exclusion_raw:
+            disqualifiers.append(
+                {
+                    "code": "other",
+                    "reason": "제외대상: " + re.sub(r"\s+", " ", str(exclusion_raw)).strip()[:160],
+                    "source_url": url,
+                }
+            )
+        caveats = ["원문 공고문·첨부파일의 신청 자격과 마감 시각을 반드시 확인하세요."]
+        if enyy_raw:
+            caveats.append("업력 조건: " + re.sub(r"\s+", " ", str(enyy_raw)).strip()[:120])
+        if age_raw:
+            caveats.append("연령 조건: " + re.sub(r"\s+", " ", str(age_raw)).strip()[:120])
+        if exclusion_raw:
+            caveats.append("제외대상: " + re.sub(r"\s+", " ", str(exclusion_raw)).strip()[:160])
 
         cid = _canonical_id(notice_no, title, end_raw)
         if cid in seen:
@@ -170,7 +238,7 @@ def parse_kstartup_payload(
                 governing_agency=str(agency),
                 executing_agency=str(exec_agency) if exec_agency else None,
                 official_notice_no=str(notice_no) if notice_no else None,
-                status="rolling" if rolling else "open",
+                status="closed_early" if closed_flag else ("rolling" if rolling else "open"),
                 open_at_utc=open_utc,
                 deadline_at_utc=deadline_utc,
                 deadline_raw=str(end_raw) if end_raw else None,
@@ -178,16 +246,12 @@ def parse_kstartup_payload(
                 is_rolling=rolling,
                 early_close_risk=True,
                 support_summary=summary or "K-Startup 공고 요약(원문 공고문 확인 필요)",
-                founder_stages=["any"],
-                regions="전국",
-                domains=[str(domain)] if domain else ["전 분야"],
-                disqualifiers=infer_disqualifiers(f"{title} {summary}", url),
+                founder_stages=_stages_from_enyy(enyy_raw),
+                regions=[r.strip() for r in str(region_raw).split(",") if r.strip()] if region_raw else "전국",
+                domains=[d.strip() for d in str(domain).split(",") if d.strip()] if domain else ["전 분야"],
+                disqualifiers=disqualifiers,
                 visa_requirements=[],
-                critical_caveats=[
-                    "원문 공고문·첨부파일의 신청 자격과 마감 시각을 반드시 확인하세요.",
-                    "공공데이터포털 API 응답은 지연·변동될 수 있습니다.",
-                ],
-                attachments_meta=attachments,
+                critical_caveats=caveats,
                 license_kogl="UNSPECIFIED_FACT_ONLY",
                 verified_at_utc=verified,
                 apply_url=url,
