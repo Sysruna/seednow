@@ -379,7 +379,7 @@ def fetch(
             if payload is None:
                 attempts.append(f"{name} p{page}: non-json response")
                 break
-            raw_rows = _extract_items(payload)
+            raw_rows = extract_items(payload)
             recs = parse_kstartup_payload(payload, source_url=endpoint, now=now)
             pages_ok += 1
             new_cnt = 0
