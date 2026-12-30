@@ -74,13 +74,15 @@ def normalized_notice_no(value: Any) -> str:
 
 
 def record_urls(record: dict[str, Any]) -> set[str]:
+    """Identity URLs for stage-1 dedup: the application/deep-link URL only.
+
+    Provenance URLs in sources[] (e.g. a shared API endpoint or portal homepage)
+    are NOT identity keys — every record from the same API shares them.
+    """
     urls: set[str] = set()
     comp = record.get("compliance") or {}
     if comp.get("apply_url"):
         urls.add(normalize_url(comp["apply_url"]))
-    for s in record.get("sources") or []:
-        if isinstance(s, dict) and s.get("url"):
-            urls.add(normalize_url(s["url"]))
     for u in record.get("merged_sources") or []:
         urls.add(normalize_url(u))
     urls.discard("")

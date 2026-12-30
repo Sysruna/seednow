@@ -82,3 +82,14 @@ def test_dedup_is_deterministic_and_valid(sample_record):
     assert [r["canonical_id"] for r in one] == [r["canonical_id"] for r in two]
     assert one[0]["revision_digest"] == two[0]["revision_digest"]
     assert validate_record(one[0]) == []
+
+
+def test_shared_source_endpoint_is_not_an_identity_url(sample_record):
+    a = _rec(sample_record, "rec-aaa", title="2027년 공고 A", notice="1001", url="https://www.k-startup.go.kr/view?pbancSn=1001")
+    b = _rec(sample_record, "rec-bbb", title="2027년 공고 B", notice="1002", url="https://www.k-startup.go.kr/view?pbancSn=1002")
+    # same provenance API endpoint in sources[]
+    a["sources"] = [{"url": "https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02", "kind": "official_api", "verified_at_utc": "2026-12-30T00:00:00Z"}]
+    b["sources"] = list(a["sources"])
+    a = with_revision_digest(a); b = with_revision_digest(b)
+    assert not match_stage1(a, b)
+    assert len(deduplicate([a, b])) == 2
