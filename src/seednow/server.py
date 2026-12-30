@@ -88,9 +88,9 @@ INDEX_HTML = r"""<!doctype html>
   .pill.quick-foreign.on{background:var(--purple-bg);border-color:var(--purple);color:#ede9fe}
   .pill .cnt{font-size:13px;opacity:.92;background:rgba(255,255,255,.1);padding:2px 7px;border-radius:999px}
   .selects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .fld{display:flex;flex-direction:column;gap:6px}
+  .fld{display:flex;flex-direction:column;gap:6px;min-width:0}
   .fld label{font-size:13.5px;color:var(--soft);font-weight:700}
-  .fld select{height:48px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:0 12px;font-size:15px;outline:none}
+  .fld select{width:100%;max-width:100%;min-width:0;height:48px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:0 12px;font-size:15px;outline:none;box-sizing:border-box}
   .fld select:focus{border-color:var(--blue)}
   .sort-hint{font-size:13px;color:var(--amber);margin-top:3px;display:none}
   /* Inline SVG Flag */
@@ -216,7 +216,7 @@ INDEX_HTML = r"""<!doctype html>
     .kpi .k-lbl{font-size:13.5px}
     .kpi .k-val{font-size:25px}
     .grid{grid-template-columns:1fr;gap:13px}
-    .selects{grid-template-columns:1fr}
+    .selects,html.large-mode .selects{grid-template-columns:minmax(0,1fr)}
     .fld select{min-height:48px;font-size:15px}
     .pill{min-height:44px;padding:9px 14px;font-size:14px}
     .clear-x{width:44px;height:44px;right:2px}
