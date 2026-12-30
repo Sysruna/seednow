@@ -140,7 +140,13 @@ def match_stage1(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return bool(record_urls(a) & record_urls(b))
 
 
-def match_stage2(a: dict[str, Any], b: dict[str, Any]) -> bool:
+def match_stage2(
+    a: dict[str, Any],
+    b: dict[str, Any],
+    *,
+    jaccard_threshold: float = JACCARD_THRESHOLD,
+    deadline_window_days: int = DEADLINE_WINDOW_DAYS,
+) -> bool:
     na, nb = normalized_notice_no(a.get("official_notice_no")), normalized_notice_no(
         b.get("official_notice_no")
     )
@@ -152,10 +158,10 @@ def match_stage2(a: dict[str, Any], b: dict[str, Any]) -> bool:
     da, db = _deadline(a), _deadline(b)
     if da is None or db is None:
         return False
-    if abs((da - db).total_seconds()) > DEADLINE_WINDOW_DAYS * 86400:
+    if abs((da - db).total_seconds()) > deadline_window_days * 86400:
         return False
     sim = jaccard(title_tokens(a.get("title", "")), title_tokens(b.get("title", "")))
-    return sim >= JACCARD_THRESHOLD
+    return sim >= jaccard_threshold
 
 
 def authority_tier(record: dict[str, Any]) -> int:
@@ -248,16 +254,9 @@ def deduplicate(
             if match_stage1(a, b):
                 union(i, j)
                 continue
-            # per-call threshold/window overrides
-            da, db = _deadline(a), _deadline(b)
-            if not (record_agencies(a) & record_agencies(b)):
-                continue
-            if da is None or db is None:
-                continue
-            if abs((da - db).total_seconds()) > deadline_window_days * 86400:
-                continue
-            sim = jaccard(title_tokens(a.get("title", "")), title_tokens(b.get("title", "")))
-            if sim >= jaccard_threshold:
+            if match_stage2(
+                a, b, jaccard_threshold=jaccard_threshold, deadline_window_days=deadline_window_days
+            ):
                 union(i, j)
 
     groups: dict[int, list[dict[str, Any]]] = {}

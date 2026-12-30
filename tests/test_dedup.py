@@ -93,3 +93,27 @@ def test_shared_source_endpoint_is_not_an_identity_url(sample_record):
     a = with_revision_digest(a); b = with_revision_digest(b)
     assert not match_stage1(a, b)
     assert len(deduplicate([a, b])) == 2
+
+
+def test_stage2_never_merges_different_explicit_notice_numbers(sample_record):
+    # Regression: EU topic titles differing by one grade word (High/Medium/Low Temperature)
+    # share agency + deadline and Jaccard >= 0.82, but have distinct official identifiers.
+    a = _rec(
+        sample_record, "eu-funding-heat-high",
+        title="Fixed Premium Auction for Industrial Process Heat Decarbonisation - High Temperature Heat - Above 3 MW",
+        notice="INNOVFUND-2026-AUC-HEAT-HIGHTEMP",
+        agency="European Commission · Innovation Fund",
+        deadline="2027-02-18T16:00:00Z",
+        url="https://example.eu/topic/high",
+    )
+    b = _rec(
+        sample_record, "eu-funding-heat-medium",
+        title="Fixed Premium Auction for Industrial Process Heat Decarbonisation - Medium Temperature Heat - Above 3 MW",
+        notice="INNOVFUND-2026-AUC-HEAT-MEDTEMP",
+        agency="European Commission · Innovation Fund",
+        deadline="2027-02-18T16:00:00Z",
+        url="https://example.eu/topic/medium",
+    )
+    assert jaccard(title_tokens(a["title"]), title_tokens(b["title"])) >= 0.82
+    assert not match_stage2(a, b)
+    assert len(deduplicate([a, b])) == 2
