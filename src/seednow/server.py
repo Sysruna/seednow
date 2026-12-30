@@ -46,6 +46,9 @@ INDEX_HTML = r"""<!doctype html>
   .nav-link:hover{color:var(--text);background:rgba(255,255,255,.07);text-decoration:none}
   .nav-guide{color:#e0eeff;background:rgba(88,166,255,.16);border-color:rgba(88,166,255,.4);font-weight:700}
   .nav-guide:hover{background:rgba(88,166,255,.25)}
+  .nav-large{color:var(--text);background:rgba(255,255,255,.06);border-color:var(--border-h);font-weight:700;white-space:nowrap}
+  .nav-large:hover{background:rgba(255,255,255,.12)}
+  .nav-large.on{background:var(--amber-bg);border-color:var(--amber);color:#ffebb0}
   .lang-switch{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px}
   .lang-switch button{border:0;background:transparent;color:var(--muted);font-size:14px;font-weight:700;padding:8px 14px;min-height:38px;border-radius:999px;cursor:pointer;transition:.15s}
   .lang-switch button.on{background:var(--green);color:#04131c}
@@ -226,6 +229,67 @@ INDEX_HTML = r"""<!doctype html>
     .card-actions{flex-direction:column}
     .scope-note{font-size:13px;padding:6px 10px}
   }
+  /* One-tap Large Text ("크게 보기") Mode */
+  html.large-mode,html.large-mode body{font-size:18px}
+  html.large-mode .hero h1{font-size:clamp(32px,4.8vw,48px)}
+  html.large-mode .hero p{font-size:clamp(18px,2.1vw,21px)}
+  html.large-mode .live-dot{font-size:16px}
+  html.large-mode .scope-note{font-size:15.5px;padding:9px 14px}
+  html.large-mode .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+  html.large-mode .kpi{min-height:96px;padding:16px 18px}
+  html.large-mode .kpi .k-lbl{font-size:16px}
+  html.large-mode .kpi .k-val{font-size:34px}
+  html.large-mode .search-wrap input{height:58px;font-size:18.5px;padding-left:48px}
+  html.large-mode .grp-lbl{font-size:15.5px}
+  html.large-mode .pill{font-size:16.5px;min-height:48px;padding:10px 16px}
+  html.large-mode .pill .cnt{font-size:14.5px}
+  html.large-mode .fld label{font-size:15.5px}
+  html.large-mode .fld select{height:54px;font-size:17px}
+  html.large-mode .bar-cnt{font-size:18px}
+  html.large-mode .bar-cnt strong{font-size:19.5px}
+  html.large-mode .reset-btn{font-size:16px;min-height:48px;padding:10px 18px}
+  html.large-mode .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  html.large-mode .card{padding:22px;gap:14px}
+  html.large-mode .flag-chip{font-size:15.5px;padding:5px 11px}
+  html.large-mode .flag-svg{width:24px;height:16px}
+  html.large-mode .bd{font-size:14.5px;padding:5px 10px}
+  html.large-mode .dday{font-size:16.5px}
+  html.large-mode .card h3{font-size:22px;line-height:1.44;-webkit-line-clamp:3}
+  html.large-mode .agency{font-size:17px}
+  html.large-mode .summary{font-size:18px;line-height:1.62;-webkit-line-clamp:4}
+  html.large-mode .subfmt-btn{font-size:16.5px;min-height:50px;padding:11px 14px}
+  html.large-mode .subfmt-arrow{font-size:15px}
+  html.large-mode .card-meta{font-size:16.5px;line-height:1.6}
+  html.large-mode .btn{height:54px;font-size:17px}
+  html.large-mode .more-btn{font-size:17.5px;min-height:54px}
+  html.large-mode .modal-hd h2{font-size:26px}
+  html.large-mode .kv .k{font-size:15px}
+  html.large-mode .kv .v{font-size:17.5px}
+  html.large-mode .subfmt-box{font-size:17px}
+  html.large-mode .subfmt-box p{font-size:16.5px}
+  html.large-mode .sec h4{font-size:18.5px}
+  html.large-mode .sec ul,html.large-mode .disq-item{font-size:17.5px}
+  html.large-mode .disq-badge{font-size:14px}
+  html.large-mode .mini-chip,html.large-mode .visa-card .v-tag{font-size:15px}
+  html.large-mode .visa-card .v-req{font-size:17.5px}
+  html.large-mode .visa-card .v-rsn,html.large-mode .orig-hint{font-size:16px}
+  html.large-mode .gtab{font-size:16.5px;min-height:50px}
+  html.large-mode .gtable,html.large-mode .ex-box,html.large-mode .chk-item,html.large-mode .lint-out{font-size:16.5px}
+  html.large-mode .tpl-pre{font-size:16px;max-height:360px}
+  html.large-mode .lint-ta{font-size:17px}
+  html.large-mode .warn-box,html.large-mode footer{font-size:15.5px}
+  @media (max-width:900px){html.large-mode .grid{grid-template-columns:1fr}}
+  @media (max-width:640px){
+    html.large-mode .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    html.large-mode .kpi .k-lbl{font-size:14.5px}
+    html.large-mode .kpi .k-val{font-size:28px}
+    html.large-mode .card{padding:18px}
+    html.large-mode .card h3{font-size:20px}
+    html.large-mode .summary{font-size:17px}
+    html.large-mode .card-meta{font-size:15.5px}
+    html.large-mode .pill{font-size:15.5px}
+    html.large-mode .scope-note{font-size:14px}
+  }
 </style>
 </head>
 <body>
@@ -237,6 +301,7 @@ INDEX_HTML = r"""<!doctype html>
     </a>
     <div class="hdr-right">
       <button class="nav-link nav-guide" id="openGuideBtn" type="button">📘 Writing Guide</button>
+      <button class="nav-link nav-large" id="btnLarge" type="button" aria-pressed="false">🔍 Large Text</button>
       <a class="nav-link" href="/v1/active.json" target="_blank" rel="noopener">JSON</a>
       <a class="nav-link" href="/v1/upcoming.json" target="_blank" rel="noopener">Upcoming</a>
       <a class="nav-link" href="/v1/feeds/active.xml" target="_blank" rel="noopener">RSS</a>
@@ -531,6 +596,7 @@ const STAGE_LABEL = {
 const UI = {
   en: {
     guideBtn:'📘 Writing Guide',
+    largeOff:'🔍 Large Text', largeOn:'✓ Standard Text',
     heroTitle: 'Find active startup support at a glance',
     heroSub: 'Startup grants, cloud credits, office spaces, accelerators, tenders, and visas — expired or discontinued items are automatically removed.',
     loading: 'Loading verified programs…',
@@ -577,6 +643,7 @@ const UI = {
   },
   ko: {
     guideBtn:'📘 작성 가이드',
+    largeOff:'🔍 크게 보기', largeOn:'✓ 기본 크기',
     heroTitle: '내 사업에 맞는 지원사업, 한눈에 찾기',
     heroSub: '창업 지원금·클라우드 크레딧·입주 공간·액셀러레이터·공공 입찰·비자 정보를 모았습니다. 마감되거나 중단된 공고는 자동으로 제외됩니다.',
     loading: '검증된 공고를 불러오는 중…',
@@ -633,6 +700,9 @@ function detectDefaultLang(){
 }
 
 let lang = detectDefaultLang();
+let largeMode = false;
+try { largeMode = localStorage.getItem('seednow_large') === '1'; } catch {}
+if (largeMode) document.documentElement.classList.add('large-mode');
 let allRecords = [], upcomingRecords = [], genAt = '';
 let guideCtxRecord = null, guideTab = 'compare';
 const PAGE_SIZE = 36;
@@ -879,6 +949,12 @@ function renderStaticText(){
   document.getElementById('btnEn').classList.toggle('on', lang === 'en');
   document.getElementById('btnKo').classList.toggle('on', lang === 'ko');
   document.getElementById('openGuideBtn').textContent = t.guideBtn;
+  const bl = document.getElementById('btnLarge');
+  if (bl) {
+    bl.classList.toggle('on', largeMode);
+    bl.setAttribute('aria-pressed', largeMode ? 'true' : 'false');
+    bl.textContent = largeMode ? t.largeOn : t.largeOff;
+  }
   document.getElementById('heroTitle').textContent = t.heroTitle;
   document.getElementById('heroSub').textContent = t.heroSub;
   document.getElementById('kAllL').textContent = t.kAll;
@@ -1449,6 +1525,12 @@ function setLang(l){
 
 document.getElementById('btnEn').onclick = () => setLang('en');
 document.getElementById('btnKo').onclick = () => setLang('ko');
+document.getElementById('btnLarge').onclick = () => {
+  largeMode = !largeMode;
+  document.documentElement.classList.toggle('large-mode', largeMode);
+  try { localStorage.setItem('seednow_large', largeMode ? '1' : '0'); } catch {}
+  renderStaticText();
+};
 document.getElementById('openGuideBtn').onclick = () => openGuide(null);
 document.getElementById('footGuide').onclick = (e) => { e.preventDefault(); openGuide(null); };
 document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; visibleLimit = PAGE_SIZE; render(); });
