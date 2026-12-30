@@ -373,11 +373,11 @@ def fetch(
             url = build_url(endpoint, service_key, page=page, per_page=per_page)
             status, body = fetcher(url, 25)
             if status != 200 or not body:
-                attempts.append(f"{name} p{page}: http {status or 'network'}")
+                attempts.append(f"{name if page == 1 else f'{name} p{page}'}: http {status or 'network'}")
                 break
             payload = parse_json(body)
             if payload is None:
-                attempts.append(f"{name} p{page}: non-json response")
+                attempts.append(f"{name if page == 1 else f'{name} p{page}'}: non-json response")
                 break
             raw_rows = extract_items(payload)
             recs = parse_kstartup_payload(payload, source_url=endpoint, now=now)
