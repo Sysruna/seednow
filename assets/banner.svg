@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" width="1280" height="340" role="img" aria-label="seednow - Active-Only Startup Grants, Credits, Accelerators and Visas Aggregator">
+  <defs>
+    <linearGradient id="bg-seednow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="55%" stop-color="#0A1120"/>
+      <stop offset="100%" stop-color="#070D19"/>
+    </linearGradient>
+    <linearGradient id="acc-seednow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <radialGradient id="glowL-seednow" cx="18%" cy="50%" r="44%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR-seednow" cx="88%" cy="22%" r="40%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid-seednow" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.8" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="340" fill="url(#bg-seednow)"/>
+  <rect width="1280" height="340" fill="url(#grid-seednow)"/>
+  <rect width="1280" height="340" fill="url(#glowL-seednow)"/>
+  <rect width="1280" height="340" fill="url(#glowR-seednow)"/>
+  <rect width="1280" height="4" fill="url(#acc-seednow)"/>
+  <rect x="64" y="54" width="290" height="30" rx="15" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.55"/>
+  <text x="82" y="74" font-family="ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif" font-size="13" font-weight="700" fill="#6EE7B7" letter-spacing="1.2">SYSRUNA OPEN SOURCE · EN / KO</text>
+  <text x="64" y="160" font-family="ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif" font-size="76" font-weight="800" fill="#F8FAFC" letter-spacing="-1.5">seednow</text>
+  <text x="64" y="206" font-family="ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif" font-size="22" fill="#CBD5E1">Clean-room startup grants, credits, accelerators &amp; visas aggregator</text>
+  <text x="64" y="236" font-family="ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif" font-size="17" fill="#94A3B8">Active-Only pruning · Fail-Closed Retention · SQLite FTS5 · Zero-API-Key MCP</text>
+  <g transform="translate(64,264)">
+    <rect width="122" height="28" rx="14" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-opacity="0.5"/>
+    <text x="61" y="19" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12" font-weight="700" fill="#A7F3D0">Active-Only</text>
+    <rect x="134" width="184" height="28" rx="14" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.5"/>
+    <text x="226" y="19" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12" font-weight="700" fill="#BAE6FD">Apache-2.0 / CC BY 4.0</text>
+    <rect x="330" width="136" height="28" rx="14" fill="#EAB308" fill-opacity="0.14" stroke="#EAB308" stroke-opacity="0.5"/>
+    <text x="398" y="19" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12" font-weight="700" fill="#FEF08A">Bilingual EN / KO</text>
+  </g>
+  <g transform="translate(1060,96)">
+    <rect width="152" height="152" rx="28" fill="#0B1628" stroke="url(#acc-seednow)" stroke-width="2.5"/>
+    <circle cx="76" cy="70" r="34" fill="none" stroke="#38BDF8" stroke-width="3.2" opacity="0.9"/>
+    <line x1="76" y1="84" x2="76" y2="122" stroke="#10B981" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M 46 66 A 30 30 0 0 1 76 44 L 76 74 Z" fill="#10B981"/>
+    <path d="M 76 70 L 76 38 A 32 32 0 0 1 108 66 Z" fill="#38BDF8"/>
+  </g>
+</svg>

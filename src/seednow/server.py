@@ -15,18 +15,22 @@ from . import __version__
 from .util import to_utc_iso
 
 INDEX_HTML = """<!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SeedNow — Active Startup Grants</title>
 <style>
   body{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;margin:0;background:#0b1220;color:#e5e7eb}
-  header{padding:20px 24px;border-bottom:1px solid #1f2937;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+  header{padding:18px 24px;border-bottom:1px solid #1f2937;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .hd-l{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
   h1{margin:0;font-size:20px}
   .sub{color:#94a3b8;font-size:13px}
+  .lang-sw{display:inline-flex;border:1px solid #334155;border-radius:999px;overflow:hidden;background:#0f172a}
+  .lang-sw button{border:0;background:transparent;color:#94a3b8;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .lang-sw button.on{background:#10b981;color:#052e16}
   main{padding:18px 24px;max-width:1100px}
-  input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e5e7eb;font-size:14px;margin-bottom:14px}
+  input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e5e7eb;font-size:14px;margin-bottom:14px}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{border-bottom:1px solid #1f2937;padding:8px 6px;text-align:left;vertical-align:top}
   th{color:#94a3b8;font-weight:600}
@@ -37,38 +41,86 @@ INDEX_HTML = """<!doctype html>
 </head>
 <body>
 <header>
-  <h1>🌱 SeedNow</h1>
-  <span class="sub">Active-only 창업지원·크레딧·액셀러레이터·비자 · <a href="/v1/active.json">JSON</a> · <a href="/v1/feeds/active.xml">RSS</a> · <a href="/v1/feeds/deadlines.ics">iCal</a></span>
+  <div class="hd-l">
+    <h1>SeedNow</h1>
+    <span class="sub" id="subtitle">Active-only startup grants, credits, accelerators &amp; visas · <a href="/v1/active.json">JSON</a> · <a href="/v1/feeds/active.xml">RSS</a> · <a href="/v1/feeds/deadlines.ics">iCal</a> · <a href="/health">Health</a></span>
+  </div>
+  <div class="lang-sw" role="group" aria-label="Language">
+    <button type="button" id="btnEn">EN</button>
+    <button type="button" id="btnKo">한국어</button>
+  </div>
 </header>
 <main>
-  <div class="sub" id="meta">불러오는 중…</div>
-  <input id="q" placeholder="검색: 제목·기관·요약 (예: NVIDIA, 비자, AI)">
+  <div class="sub" id="meta">Loading…</div>
+  <input id="q" placeholder="Search: title, agency, summary (e.g., NVIDIA, visa, AI)">
   <table>
-    <thead><tr><th>상태</th><th>프로그램</th><th>기관</th><th>지원 성격</th><th>마감</th><th>대상 국적</th></tr></thead>
+    <thead><tr><th id="thStatus">Status</th><th id="thProg">Program</th><th id="thAgency">Agency</th><th id="thNat">Type</th><th id="thDue">Deadline</th><th id="thLoc">Nationality</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
 </main>
 <script>
-let data=[];
-const fmt=(s)=>{ if(!s) return '상시'; try{return new Date(s).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});}catch(e){return s;} };
+const I18N = {
+  en: {
+    sub: 'Active-only startup grants, credits, accelerators &amp; visas · <a href="/v1/active.json">JSON</a> · <a href="/v1/feeds/active.xml">RSS</a> · <a href="/v1/feeds/deadlines.ics">iCal</a> · <a href="/health">Health</a>',
+    loading: 'Loading…',
+    ph: 'Search: title, agency, summary (e.g., NVIDIA, visa, AI)',
+    th: ['Status','Program','Agency','Type','Deadline','Nationality'],
+    rolling: 'Rolling',
+    meta: (n, ts) => `${n} active records · generated ${ts} · Data license CC BY 4.0`,
+    err: (e) => 'Failed to load: ' + e,
+    locale: 'en-US',
+  },
+  ko: {
+    sub: 'Active-only 창업지원·크레딧·액셀러레이터·비자 · <a href="/v1/active.json">JSON</a> · <a href="/v1/feeds/active.xml">RSS</a> · <a href="/v1/feeds/deadlines.ics">iCal</a> · <a href="/health">상태</a>',
+    loading: '불러오는 중…',
+    ph: '검색: 제목·기관·요약 (예: NVIDIA, 비자, AI)',
+    th: ['상태','프로그램','기관','지원 성격','마감','대상 국적'],
+    rolling: '상시',
+    meta: (n, ts) => `활성 ${n}건 · 생성 ${ts} · 데이터 라이선스 CC BY 4.0`,
+    err: (e) => '불러오기 실패: ' + e,
+    locale: 'ko-KR',
+  }
+};
+const urlLang = new URLSearchParams(location.search).get('lang');
+let lang = (urlLang === 'ko' || urlLang === 'en') ? urlLang : (localStorage.getItem('seednow_lang') === 'ko' ? 'ko' : 'en');
+let data = [], genAt = '';
+function setLang(l){
+  lang = l === 'ko' ? 'ko' : 'en';
+  try { localStorage.setItem('seednow_lang', lang); } catch {}
+  document.documentElement.lang = lang;
+  document.getElementById('btnEn').classList.toggle('on', lang === 'en');
+  document.getElementById('btnKo').classList.toggle('on', lang === 'ko');
+  const t = I18N[lang];
+  document.getElementById('subtitle').innerHTML = t.sub;
+  document.getElementById('q').placeholder = t.ph;
+  ['thStatus','thProg','thAgency','thNat','thDue','thLoc'].forEach((id,i)=>{ document.getElementById(id).textContent = t.th[i]; });
+  if (data.length || genAt) document.getElementById('meta').textContent = t.meta(data.length, genAt);
+  else document.getElementById('meta').textContent = t.loading;
+  render();
+}
+const esc = (v) => String(v||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt = (s) => { if(!s) return I18N[lang].rolling; try{return new Date(s).toLocaleString(I18N[lang].locale,{timeZone:lang==='ko'?'Asia/Seoul':'UTC'}) + (lang==='ko'?'':' UTC');}catch(e){return s;} };
 function render(){
   const q=document.getElementById('q').value.trim().toLowerCase();
   const rows=data.filter(r=>!q || (r.title+' '+r.governing_agency+' '+JSON.stringify(r.support_terms||{})).toLowerCase().includes(q));
   document.getElementById('rows').innerHTML=rows.map(r=>{
     const tn=Array.isArray(r.target_nationality)?r.target_nationality.join(', '):r.target_nationality;
     const url=(r.compliance||{}).apply_url||'#';
-    return `<tr><td><span class="tag">${r.status}</span></td>
-      <td><a href="${url}" target="_blank" rel="noopener">${r.title}</a></td>
-      <td>${r.governing_agency||''}</td><td>${r.funding_nature||''}</td>
-      <td class="deadline">${fmt((r.schedule||{}).deadline_at_utc)}</td><td>${tn||''}</td></tr>`;
+    return `<tr><td><span class="tag">${esc(r.status)}</span></td>
+      <td><a href="${esc(url)}" target="_blank" rel="noopener">${esc(r.title)}</a></td>
+      <td>${esc(r.governing_agency)}</td><td>${esc(r.funding_nature)}</td>
+      <td class="deadline">${esc(fmt((r.schedule||{}).deadline_at_utc))}</td><td>${esc(tn)}</td></tr>`;
   }).join('');
 }
+document.getElementById('btnEn').onclick = () => setLang('en');
+document.getElementById('btnKo').onclick = () => setLang('ko');
+document.getElementById('q').addEventListener('input', render);
+setLang(lang);
 fetch('/v1/active.json').then(r=>r.json()).then(j=>{
-  data=j.records||[];
-  document.getElementById('meta').textContent=`활성 ${data.length}건 · 생성 ${j.generated_at_utc||''} · 데이터 라이선스 CC BY 4.0`;
+  data=j.records||[]; genAt=j.generated_at_utc||'';
+  document.getElementById('meta').textContent=I18N[lang].meta(data.length, genAt);
   render();
-}).catch(e=>{document.getElementById('meta').textContent='불러오기 실패: '+e;});
-document.getElementById('q').addEventListener('input',render);
+}).catch(e=>{document.getElementById('meta').textContent=I18N[lang].err(e);});
 </script>
 </body>
 </html>

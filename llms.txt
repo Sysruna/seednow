@@ -1,0 +1,28 @@
+# SeedNow
+
+> Clean-room open-source startup grants, cloud credits, accelerators & startup visas aggregator with Active-Only pruning, Fail-Closed Retention, and Zero-API-Key MCP access.
+
+- Repository: https://github.com/Sysruna/seednow
+- Portal (English default / Korean toggle): https://www.sysruna.com/oss/seednow
+- Docs: README.md (English, default) | README.ko.md (Korean)
+- Latest static data release: https://github.com/Sysruna/seednow/releases/tag/data-latest
+- License: Apache-2.0 (code) / CC BY 4.0 (data)
+
+## Key Commands
+- `seednow validate --entities entities`
+- `seednow build --entities entities --out dist`
+- `seednow serve --data-dir dist --host 127.0.0.1 --port 8080`
+- `SEEDNOW_DATA_DIR=dist seednow-mcp`
+
+## MCP Tools (Read-Only, Zero-API-Key)
+- `search_active_grants`
+- `get_grant_detail`
+- `check_stacking_and_conflicts`
+- `list_upcoming_roadmap`
+- `verify_not_closed`
+
+## HTTP Endpoints
+- `GET /health`
+- `GET /v1/active.json`
+- `GET /v1/feeds/active.xml`
+- `GET /v1/feeds/deadlines.ics`
