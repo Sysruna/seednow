@@ -130,7 +130,7 @@ def parse_gov24_payload(
                 early_close_risk=True,
                 support_summary=summary or "보조금24 서비스 요약(원문 확인 필요)",
                 founder_stages=["any"],
-                regions="전국",
+                regions=["전국"],
                 domains=_split_domains(item.get("서비스분야")),
                 disqualifiers=infer_disqualifiers(
                     f"{title} {summary} {item.get('지원대상', '')} {item.get('선정기준', '')}", url

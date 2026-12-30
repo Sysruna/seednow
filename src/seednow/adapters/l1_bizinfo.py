@@ -132,7 +132,7 @@ def parse_bizinfo_payload(
                 early_close_risk=True,
                 support_summary=summary or "기업마당 공고 요약(원문 공고 확인 필요)",
                 founder_stages=["any"],
-                regions="전국",
+                regions=["전국"],
                 domains=domains,
                 disqualifiers=infer_disqualifiers(f"{title} {summary}", url),
                 visa_requirements=[],

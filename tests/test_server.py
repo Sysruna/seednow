@@ -56,6 +56,13 @@ def test_http_server_endpoints(built_dist):
         assert 'id="scopePills"' in body
         assert "scopeKr" in body and "scopeGlobal" in body
         assert "국내" in body and "글로벌" in body
+        assert "FLAG_SVG" in body and "resolveSubmissionFormat" in body and "PSST" in body
+
+        code, ctype, body = _get(base + "/guide")
+        assert code == 200 and "text/html" in ctype and "HWP_TEMPLATE" in body
+
+        code, ctype, body = _get(base + "/v1/upcoming.json")
+        assert code == 200 and "application/json" in ctype
 
         code, ctype, body = _get(base + "/does-not-exist")
         assert code == 404
