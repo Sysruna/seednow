@@ -187,7 +187,8 @@ INDEX_HTML = r"""<!doctype html>
   .gtabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
   .gtab{border:1px solid var(--border);background:var(--bg);color:var(--muted);border-radius:10px;padding:10px 16px;min-height:44px;font-size:14.5px;font-weight:700;cursor:pointer}
   .gtab.on{background:var(--blue-bg);border-color:var(--blue);color:#e2f0ff}
-  .gtable{width:100%;border-collapse:collapse;font-size:14.5px;margin:10px 0 16px}
+  .table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 14px}
+  .gtable{width:100%;border-collapse:collapse;font-size:14.5px;margin:0;min-width:520px}
   .gtable th,.gtable td{border:1px solid var(--border);padding:10px 12px;text-align:left;vertical-align:top;line-height:1.55}
   .gtable th{background:var(--bg);color:#e6eef9;font-weight:700}
   .gtable tr.hl td{background:rgba(34,197,139,.1)}
@@ -227,6 +228,11 @@ INDEX_HTML = r"""<!doctype html>
     .summary{font-size:15.5px}
     .card-meta{font-size:14px}
     .card-actions{flex-direction:column}
+    .card-actions .btn{flex:0 0 auto;width:100%;height:48px}
+    .subfmt-btn{min-height:44px}
+    .reset-btn{min-height:44px}
+    .gtab{min-height:44px}
+    #mOpenGuideBtn{min-height:44px !important}
     .scope-note{font-size:13px;padding:6px 10px}
   }
   /* One-tap Large Text ("크게 보기") Mode */
@@ -617,7 +623,7 @@ const UI = {
     noResH:'No matching programs found', noResP:'Try relaxing a filter or clearing the search box.',
     noResBtn:'Clear All Filters',
     detail:'Details', openNotice:'Open Official Notice ↗', close:'Close',
-    openStart:'Opens', deadline:'Deadline', rolling:'Always open / Rolling',
+    openStart:'Opens', deadline:'Deadline', rolling:'Always open / Rolling', checkNotice:'Check notice',
     noRefund:'No repayment', noEq:'No equity',
     foreignOk:'Foreign Eligible', visaTag:'Visa', krOrig:'KR Original',
     origHint:'Original notice is published in Korean. Verify exact eligibility & forms on the official page.',
@@ -633,7 +639,7 @@ const UI = {
     allAges:'All ages eligible (no age cap listed)', allStages:'All business stages eligible (pre-startup to 7+ yrs)',
     pickOneAge:'Age bands (eligible if any applies)', pickOneStage:'Stage bands (eligible if any applies)',
     upBadge:(d) => d === 0 ? 'Opens Today' : (d > 0 ? `Opens D-${d}` : 'Opening'),
-    natMap:{kr_entity:'Korea-registered entity/founder', foreign_national:'Foreign national', foreign_entity:'Foreign entity', any:'Any nationality'},
+    natMap:{kr_entity:'Korea-registered entity/founder', kr_resident:'Korea resident / business', foreign_national:'Foreign national', foreign_entity:'Foreign entity', any:'Any nationality'},
     footL:'SeedNow · Code Apache-2.0 · Data CC BY 4.0 · Periodic automated verification (not legal advice).',
     footGuide:'Writing Guide (PSST vs IR)',
     gTitle:'Writing Guide — PSST vs IR & Submission Formats',
@@ -664,7 +670,7 @@ const UI = {
     noResH:'조건에 맞는 공고가 없습니다', noResP:'필터를 하나씩 해제하거나 검색어를 지워 보세요.',
     noResBtn:'전체 필터 초기화',
     detail:'상세 보기', openNotice:'공식 공고 열기 ↗', close:'닫기',
-    openStart:'모집 시작', deadline:'마감', rolling:'상시 모집',
+    openStart:'모집 시작', deadline:'마감', rolling:'상시 모집', checkNotice:'원문 확인',
     noRefund:'상환 불필요', noEq:'지분 없음',
     foreignOk:'외국인 가능', visaTag:'비자', krOrig:'원문 한글',
     origHint:'이 공고의 원문은 한국어로 제공됩니다. 정확한 자격·제출 양식은 공식 공고문을 확인하세요.',
@@ -680,7 +686,7 @@ const UI = {
     allAges:'연령 제한 없음 (전 연령 신청 가능)', allStages:'업력 제한 없음 (예비~7년 이상 전 단계)',
     pickOneAge:'연령 구간 (해당 구간 중 하나면 신청 가능)', pickOneStage:'업력 구간 (해당 구간 중 하나면 신청 가능)',
     upBadge:(d) => d === 0 ? '오늘 오픈' : (d > 0 ? `모집 예정 D-${d}` : '오픈 예정'),
-    natMap:{kr_entity:'국내 법인·창업자', foreign_national:'외국인 개인', foreign_entity:'해외 법인', any:'국적 무관'},
+    natMap:{kr_entity:'국내 법인·창업자', kr_resident:'국내 거주자·사업자', foreign_national:'외국인 개인', foreign_entity:'해외 법인', any:'국적 무관'},
     footL:'SeedNow · 코드 Apache-2.0 · 데이터 CC BY 4.0 · 주기 자동 검증(법률·행정 자문 아님).',
     footGuide:'작성 가이드 (PSST vs IR)',
     gTitle:'초보 창업자 작성 가이드 — PSST vs IR · 제출 방식',
@@ -1010,7 +1016,7 @@ function renderPills(){
   ];
   ['EU','US','JP','SG','GLOBAL'].forEach(cc => {
     const c = scPool.filter(r => resolveCountry(r).code === cc).length;
-    if (c > 0) scopes.push({ id: cc, lbl: COUNTRY_META[cc][lang], flag: FLAG_SVG[cc], cnt: c });
+    if (c > 0 || state.scope === cc) scopes.push({ id: cc, lbl: COUNTRY_META[cc][lang], flag: FLAG_SVG[cc], cnt: c });
   });
   document.getElementById('scopePills').innerHTML = scopes.map(s =>
     `<button class="pill scope ${state.scope===s.id?'on':''}" data-scope="${s.id}" type="button">${s.flag}${esc(s.lbl)} <span class="cnt">${s.cnt}</span></button>`
@@ -1096,7 +1102,7 @@ function render(){
     const sch = r.schedule || {};
     const due = isUp ? sch.open_at_utc : sch.deadline_at_utc;
     const dl = kstDaysLeft(due);
-    let dLabel = t.rolling, dCls = '';
+    let dLabel = sch.is_rolling ? t.rolling : t.checkNotice, dCls = '';
     if (isUp && dl !== null) { dLabel = t.upBadge(dl); dCls = 'warn'; }
     else if (!sch.is_rolling && dl !== null) {
       dLabel = dl <= 0 ? 'D-DAY' : `D-${dl}`;
@@ -1114,7 +1120,11 @@ function render(){
     const foreignBadge = isForeignEligible(r) ? `<span class="bd foreign">${esc(t.foreignOk)}</span>` : '';
     const visaBadge = ((r.eligibility||{}).visa_requirements||[]).length ? `<span class="bd visa">${esc(t.visaTag)}</span>` : '';
     const krBadge = (lang === 'en' && isKrOriginal(r)) ? `<span class="bd krorig">${esc(t.krOrig)}</span>` : '';
-    const dueTxt = isUp ? `${t.openStart}: ${fmtDateTime(sch.open_at_utc, true)}` : (sch.is_rolling ? t.rolling : `${t.deadline}: ${fmtDateTime(sch.deadline_at_utc)}`);
+    const dueTxt = isUp
+      ? `${t.openStart}: ${fmtDateTime(sch.open_at_utc, true) || cleanText(sch.open_raw || '') || t.checkNotice}`
+      : (sch.is_rolling
+          ? t.rolling
+          : `${t.deadline}: ${fmtDateTime(sch.deadline_at_utc) || cleanText(sch.deadline_raw || '') || t.checkNotice}`);
     const sfTxt = `${sf.icon} ${lang==='ko'?'제출':'Submit'}: ${sf[lang]}`;
     return `<article class="card">
       <div class="card-top">
@@ -1197,7 +1207,7 @@ function openModal(cid){
     [t.mCountry, `${cc[lang]}`],
     [t.mAgency, r.governing_agency || '-'],
     [t.mExec, r.executing_agency || '-'],
-    [isUp ? t.mOpenDate : t.deadline, isUp ? fmtDateTime(sch.open_at_utc, true) : (sch.is_rolling ? t.rolling : fmtDateTime(sch.deadline_at_utc))],
+    [isUp ? t.mOpenDate : t.deadline, isUp ? (fmtDateTime(sch.open_at_utc, true) || cleanText(sch.open_raw || '') || t.checkNotice) : (sch.is_rolling ? t.rolling : (fmtDateTime(sch.deadline_at_utc) || cleanText(sch.deadline_raw || '') || t.checkNotice))],
     [t.amtLabel, amt],
     [t.mRegion, regs || '-'],
     [t.mNat, nats || '-'],
@@ -1326,6 +1336,57 @@ const MD_TEMPLATE = `# 사업계획서 초안 (PSST 개조식 템플릿)
 - **대표자 / 팀원**: [직접 관련 경력·성과 수치], [명확한 역할 분담]
 - **채용·협력**: [직무] [N]명 추가 채용 계획`;
 
+const HWP_TEMPLATE_EN = `□ 1. Problem
+  ◦ Problem & Market Context
+    - [Target customer] experiences [core pain point] [N] times/week, wasting [N] min each (Source: [N interviews, Dec ’26])
+    - Existing workaround ([Tool A / manual]) fails due to [cost/time/accuracy limit]
+  ◦ Validation
+    - [N customer interviews / N survey responses / N LOIs] — [X]% expressed willingness to pay
+
+□ 2. Solution
+  ◦ Core Product & Differentiation
+    - [Feature 1]: cuts [time/cost] by [N]% vs current workflow (Basis: [pilot/test metric])
+    - Comparison vs [Competitor A]: [price/speed/accuracy delta]
+  ◦ Execution Plan (Grant Period)
+    - [M1–M3]: Build MVP / [M4–M6]: Pilot with [N] users / [M7–M10]: Public launch
+
+□ 3. Scale-up & Budget
+  ◦ Go-to-Market & Unit Economics
+    - Bottom-up target: [N] paid users × $[N]/mo = $[N]/mo revenue by end of period
+    - Acquisition channel: [Channel 1–2 with expected conversion rate]
+  ◦ Itemized Budget (※ Ensure summary table = itemized total = requested amount)
+    - Contracting / R&D: $[N] ([vendor quote basis])
+    - Cloud / Materials: $[N] ([monthly usage × unit cost × months])
+    - Marketing: $[N] ([channel & duration])
+    - Total: $[Total] (Grant $[N] + Co-funding $[N])
+
+□ 4. Team
+  ◦ Core Team Fit
+    - Founder ([Role]): [N yrs direct experience & measurable result]
+    - Member A ([Eng/Sales/Product]): [key shipped work / proof]
+  ◦ Hiring & Partners
+    - Plan to hire [N] in [role] and collaborate with [partner/advisor]`;
+
+const MD_TEMPLATE_EN = `# Proposal Draft (PSST Structured Template)
+
+## 1. Problem
+- **Core Pain**: [Target customer] loses [N] min / $[N] per month *(Source: [N interviews, Dec ’26])*
+- **Current Alternative Limits**: [Tool A / manual] causes [churn/error metric]
+- **Validation**: [N] interviews · [N] LOIs · [X]% willing to pay
+
+## 2. Solution
+- **Product Value**: [Core feature] cuts [time/cost] by **[N]%**
+- **Competitive Edge**: vs [Competitor A] on price, speed, accuracy
+- **Timeline**: M1–3 (MVP) → M4–6 (Pilot [N]) → M7–10 (Launch)
+
+## 3. Scale-up & Budget
+- **Bottom-up Revenue**: [N] customers × $[N]/mo = $[N]/mo target
+- **Budget Total Check**: R&D $[N] + Cloud $[N] + Marketing $[N] = **Total $[N]** *(quote basis)*
+
+## 4. Team
+- **Core Roles**: [Direct domain track record & metrics]
+- **Hiring**: [N] planned in [role]`;
+
 function getChecklistState(){
   try { return JSON.parse(localStorage.getItem('seednow_psst_checks') || '{}'); } catch { return {}; }
 }
@@ -1378,52 +1439,54 @@ function renderGuide(){
   if (guideTab === 'compare') {
     body.innerHTML = lang === 'ko' ? `
       <h4 style="margin:6px 0">IR 피치덱 vs 정부지원사업 PSST 핵심 비교</h4>
-      <table class="gtable">
+      <div class="table-wrap"><table class="gtable">
         <tr><th>구분</th><th>IR 피치덱 (투자자용)</th><th>PSST 사업계획서 (정부지원용)</th></tr>
         <tr><td><strong>읽는 사람</strong></td><td>VC · 엔젤 투자자 (성장성·Exit)</td><td>심사위원 (공정성·실현가능성·예산 적정성)</td></tr>
         <tr><td><strong>문체 · 형식</strong></td><td>슬라이드 10~15장 · 스토리텔링 · 도표 중심</td><td>표준 양식(HWP/PDF) · <strong>개조식(□→◦→-)</strong> · 표·근거 중심</td></tr>
         <tr><td><strong>IR 재활용 가능?</strong></td><td colspan="2">✅ <strong>가능:</strong> 시장 문제·제품 핵심·팀 경력 / ❌ <strong>새로 써야 함:</strong> 협약 기간 실행 일정, 비목별 사업비 산출 근거, 고용·매출 목표 산출식</td></tr>
-      </table>
+      </table></div>
       <h4 style="margin:12px 0 6px">창업 단계별 심사 포인트 (공고 매칭 시 하이라이트)</h4>
-      <table class="gtable">
+      <div class="table-wrap"><table class="gtable">
         <tr><th>단계</th><th>핵심 가중 포인트</th><th>심사위원이 3초 만에 확인하는 질문</th></tr>
         <tr class="${hlPre}"><td><strong>예비 창업</strong></td><td>Problem(문제 실재성) · Team(실행 의지)</td><td>"정말 고객을 직접 만나봤는가? 협약 내 MVP가 나오는가?"</td></tr>
         <tr class="${hlEarly}"><td><strong>초기 (1~3년)</strong></td><td>Solution(완성도·초기 매출) · 예산 집행</td><td>"기존 방식보다 몇 원/몇 분 줄어드나? 외주비 견적 근거는?"</td></tr>
         <tr class="${hlGrowth}"><td><strong>도약 (3~7년)</strong></td><td>Scale-up(반복 매출·채널·해외/B2B)</td><td>"단가·유지율·마진이 검증됐는가? 지원금 투입 후 성장 배수는?"</td></tr>
-      </table>
+      </table></div>
       <h4 style="margin:12px 0 6px">PSST 외 주요 공고 유형별 제출 방식</h4>
-      <table class="gtable">
+      <div class="table-wrap"><table class="gtable">
         <tr><th>유형</th><th>제출 방식 · 준비 핵심</th></tr>
         <tr><td>📘 EU Funding &amp; Tenders</td><td>Part A(온라인 참여기관·예산 폼) + Part B(Excellence·Impact·Implementation 기술서)</td></tr>
         <tr><td>📑 US Grants.gov</td><td>SAM.gov/UEI 사전 등록 → SF-424 표준 양식 + Project Narrative + 예산 정당성</td></tr>
         <tr><td>🏛️ 공공 입찰 · 계약 (RFP)</td><td>과업지시서(SOW) 요구사항 대응표 + 유사 수행실적 + 가격 산출내역서</td></tr>
         <tr><td>⚡ 클라우드 크레딧 / 비자</td><td>크레딧: 회사 도메인·라이브 MVP / 비자: 체류자격·자본금·현지 실행계획 증빙</td></tr>
-      </table>
+      </table></div>
     ` : `
       <h4 style="margin:6px 0">IR Pitch Deck vs. Korean Gov-Grant PSST Plan</h4>
-      <table class="gtable">
+      <div class="table-wrap"><table class="gtable">
         <tr><th>Dimension</th><th>IR Pitch Deck (Investors)</th><th>PSST Plan (Gov Grants)</th></tr>
         <tr><td><strong>Audience</strong></td><td>VCs / Angels (growth, ROI, exit)</td><td>Reviewers (fairness, feasibility, budget fit)</td></tr>
         <tr><td><strong>Style &amp; Format</strong></td><td>10–15 visual slides, storytelling</td><td>Official form (HWP/PDF), concise bullet hierarchy (□→◦→-), tables &amp; proof</td></tr>
         <tr><td><strong>What to reuse</strong></td><td colspan="2">✅ <strong>Reuse:</strong> Market problem, product core, team bio · ❌ <strong>Rewrite:</strong> Grant-period execution timeline, itemized budget quotes, hiring/revenue math</td></tr>
-      </table>
+      </table></div>
       <h4 style="margin:12px 0 6px">Stage Weight Matrix</h4>
-      <table class="gtable">
+      <div class="table-wrap"><table class="gtable">
         <tr><th>Stage</th><th>Primary Focus</th><th>3-Second Reviewer Question</th></tr>
         <tr class="${hlPre}"><td><strong>Pre-Startup</strong></td><td>Problem validation · Team execution</td><td>"Did you talk to real users? Can an MVP ship in the grant period?"</td></tr>
         <tr class="${hlEarly}"><td><strong>Early (1–3 yrs)</strong></td><td>Traction · Solution · Budget discipline</td><td>"How much time/cost is saved? Is every vendor quote justified?"</td></tr>
         <tr class="${hlGrowth}"><td><strong>Growth (3–7 yrs)</strong></td><td>Scale-up · Repeat revenue · Channels</td><td>"Are unit economics &amp; retention proven? What is the post-grant multiplier?"</td></tr>
-      </table>
+      </table></div>
       <h4 style="margin:12px 0 6px">Non-PSST Submission Playbooks</h4>
-      <table class="gtable">
+      <div class="table-wrap"><table class="gtable">
         <tr><th>Type</th><th>Key Submission Requirements</th></tr>
         <tr><td>📘 EU Funding &amp; Tenders</td><td>Part A (portal forms &amp; budget) + Part B (Excellence, Impact, Implementation PDF)</td></tr>
         <tr><td>📑 US Grants.gov</td><td>Active SAM.gov/UEI + SF-424 forms + evidence-backed Project Narrative</td></tr>
         <tr><td>🏛️ Public Tenders (RFP)</td><td>Statement of Work compliance matrix + past references + itemized price bid</td></tr>
         <tr><td>⚡ Cloud Credits / Visas</td><td>Credits: custom domain + live MVP · Visas: capital, entity &amp; local execution proofs</td></tr>
-      </table>
+      </table></div>
     `;
   } else if (guideTab === 'template') {
+    const tplPlain = lang === 'ko' ? HWP_TEMPLATE : HWP_TEMPLATE_EN;
+    const tplMd = lang === 'ko' ? MD_TEMPLATE : MD_TEMPLATE_EN;
     body.innerHTML = `
       <div class="ex-grid">
         <div class="ex-box bad"><strong>❌ ${lang==='ko'?'나쁜 예 (서술형 · 추상어)':'Bad (Vague prose)'}</strong><br>${lang==='ko'
@@ -1437,14 +1500,14 @@ function renderGuide(){
         ? '※ <strong>주장-근거-증빙 1줄 원칙</strong>: [핵심 주장] / [수치·출처·시점] / [첨부 증빙 위치]를 맞추세요. AI 초안을 그대로 복붙하지 않도록 <code>[직접 인터뷰 N곳]</code>·<code>[출처]</code> 빈칸을 남겨 두었습니다.'
         : '※ Keep a 1-line <strong>Claim → Metric/Source/Date → Proof attachment</strong> ledger. Bracketed placeholders prevent ungrounded AI-fabricated numbers.'}</p>
       <div class="copy-row">
-        <button class="btn pri" id="copyHwpBtn" type="button" style="flex:0 0 auto;padding:0 16px">${lang==='ko'?'📋 HWP용 평문 복사 (□/◦/-)':'📋 Copy HWP Plain Text (□/◦/-)'}</button>
+        <button class="btn pri" id="copyHwpBtn" type="button" style="flex:0 0 auto;padding:0 16px">${lang==='ko'?'📋 HWP용 평문 복사 (□/◦/-)':'📋 Copy Plain Text (□/◦/-)'}</button>
         <button class="btn guide" id="copyMdBtn" type="button" style="flex:0 0 auto;padding:0 16px">${lang==='ko'?'📝 Markdown 복사':'📝 Copy Markdown'}</button>
         <span id="copyMsg" style="font-size:12.5px;color:var(--green);align-self:center"></span>
       </div>
-      <pre class="tpl-pre" id="tplPre">${esc(HWP_TEMPLATE)}</pre>
+      <pre class="tpl-pre" id="tplPre">${esc(tplPlain)}</pre>
     `;
-    document.getElementById('copyHwpBtn').onclick = () => copyTpl(HWP_TEMPLATE, lang==='ko'?'HWP용 평문 복사 완료!':'Copied HWP plain text!');
-    document.getElementById('copyMdBtn').onclick = () => { document.getElementById('tplPre').textContent = MD_TEMPLATE; copyTpl(MD_TEMPLATE, lang==='ko'?'Markdown 복사 완료!':'Copied Markdown!'); };
+    document.getElementById('copyHwpBtn').onclick = () => { document.getElementById('tplPre').textContent = tplPlain; copyTpl(tplPlain, lang==='ko'?'HWP용 평문 복사 완료!':'Copied plain text!'); };
+    document.getElementById('copyMdBtn').onclick = () => { document.getElementById('tplPre').textContent = tplMd; copyTpl(tplMd, lang==='ko'?'Markdown 복사 완료!':'Copied Markdown!'); };
   } else {
     const saved = getChecklistState();
     const doneCnt = CHECKLIST_ITEMS.filter(it => saved[it.id]).length;
