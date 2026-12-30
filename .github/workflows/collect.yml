@@ -51,7 +51,9 @@ jobs:
             gh release create "$TAG" --title "SeedNow data (latest)" \
               --notes "Auto-built by collect.yml from ${GITHUB_SHA}. Data: CC BY 4.0 (SeedNow / Sysruna)."
           fi
-          gh release upload "$TAG" \
+          # gh release upload rejects 0-byte assets (empty JSONL is legitimate) — skip them
+          files=()
+          for f in \
             dist/active_founders.jsonl \
             dist/active_operators.jsonl \
             dist/upcoming_watchlist.jsonl \
@@ -60,5 +62,7 @@ jobs:
             dist/grants_active.sqlite \
             dist/manifest.json \
             dist/feeds/active.xml \
-            dist/feeds/deadlines.ics \
-            --clobber
+            dist/feeds/deadlines.ics; do
+            if [ -s "$f" ]; then files+=("$f"); else echo "skip empty asset: $f"; fi
+          done
+          gh release upload "$TAG" "${files[@]}" --clobber

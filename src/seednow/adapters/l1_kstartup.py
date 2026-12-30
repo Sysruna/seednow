@@ -119,6 +119,19 @@ def _stages_from_enyy(raw: Any) -> list[str]:
     return out
 
 
+def _fix_detail_url(url: str, notice_no: Any) -> str:
+    """The public API returns `pbancSn=1` as a placeholder for every row; restore
+    the real announcement number so the deep link works and dedup URLs stay unique."""
+    if not notice_no or not url:
+        return url
+    n = str(notice_no).strip()
+    if not n:
+        return url
+    if re.search(r"([?&]pbancSn=)1(&|$)", url):
+        url = re.sub(r"([?&]pbancSn=)1(&|$)", lambda m: f"{m.group(1)}{n}{m.group(2)}", url, count=1)
+    return url
+
+
 def _canonical_id(notice_no: Any, title: str, end_raw: Any) -> str:
     slug = slugify(str(notice_no)) if notice_no else ""
     if slug:
@@ -167,6 +180,7 @@ def parse_kstartup_payload(
             _pick(item, ("detl_pg_url", "detlUrl", "biz_aply_url", "url", "link", "pbancUrl", "상세URL")),
             KSTARTUP_HOME,
         )
+        url = _fix_detail_url(url, notice_no)
         summary = _pick(item, ("pbanc_ctnt", "support_ctnt", "aply_trgt_ctnt", "pbancCn", "bizCn", "summary", "supportCn")) or ""
         summary = re.sub(r"\s+", " ", str(summary)).strip()[:280]
         domain = _pick(item, ("supt_biz_clsfc", "bizClsfNm", "supportFieldNm", "fieldNm", "hashtags"))
