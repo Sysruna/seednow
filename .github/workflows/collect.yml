@@ -41,6 +41,23 @@ jobs:
       - name: Validate curated YAML
         run: seednow validate --entities entities
 
+      - name: Download previous data-latest baseline (Fail-Closed Retention)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/feeds /tmp/seednow-prev
+          if gh release view data-latest >/dev/null 2>&1; then
+            gh release download data-latest -D dist --clobber || true
+            [ -f dist/active.xml ] && mv -f dist/active.xml dist/feeds/active.xml || true
+            [ -f dist/deadlines.ics ] && mv -f dist/deadlines.ics dist/feeds/deadlines.ics || true
+            [ -f dist/active.json ] && cp dist/active.json /tmp/seednow-prev/active.json || true
+            [ -f dist/manifest.json ] && cp dist/manifest.json /tmp/seednow-prev/manifest.json || true
+            echo "baseline seeded from data-latest"
+          else
+            echo "no prior data-latest release found"
+          fi
+
       - name: Collect + build (L1 APIs only when Secrets are present)
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -55,6 +72,44 @@ jobs:
 
       - name: Show collection report
         run: cat dist/collect_report.json
+
+      - name: Sudden-drop deployment guard (>= 30% drop blocks release overwrite)
+        env:
+          SEEDNOW_ALLOW_DROP: ${{ vars.SEEDNOW_ALLOW_DROP || '0' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          if os.environ.get("SEEDNOW_ALLOW_DROP") == "1":
+              print("DROP_GUARD_BYPASSED via SEEDNOW_ALLOW_DROP=1")
+              sys.exit(0)
+          prev_p = pathlib.Path("/tmp/seednow-prev/active.json")
+          new_p = pathlib.Path("dist/active.json")
+          if not prev_p.is_file():
+              print("DROP_GUARD_SKIP: no previous baseline")
+              sys.exit(0)
+          def counts(path):
+              recs = json.loads(path.read_text(encoding="utf-8")).get("records") or []
+              by_src = {}
+              for r in recs:
+                  cid = str(r.get("canonical_id") or "").lower()
+                  if cid.startswith("kr-bizinfo"): k = "l1_bizinfo"
+                  elif cid.startswith("kr-kstartup"): k = "l1_kstartup"
+                  elif cid.startswith("kr-gov24"): k = "l1_gov24"
+                  elif cid.startswith("us-grants"): k = "l1_grantsgov"
+                  elif cid.startswith("us-samgov"): k = "l1_samgov"
+                  elif cid.startswith("eu-"): k = "l1_eu_funding"
+                  else: k = "l5_yaml"
+                  by_src[k] = by_src.get(k, 0) + 1
+              return len(recs), by_src
+          pt, ps = counts(prev_p)
+          nt, ns = counts(new_p)
+          print(f"DROP_GUARD total: {pt} -> {nt} | sources prev={ps} new={ns}")
+          if pt >= 50 and nt < pt * 0.70:
+              sys.exit(f"ABORT: total active_founders dropped >30% ({pt} -> {nt})")
+          for k, pv in ps.items():
+              if pv >= 15 and ns.get(k, 0) < pv * 0.70:
+                  sys.exit(f"ABORT: source {k} dropped >30% ({pv} -> {ns.get(k, 0)})")
+          PY
 
       - name: Publish data-latest release (replace assets)
         env:

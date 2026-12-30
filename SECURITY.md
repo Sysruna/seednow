@@ -1,5 +1,7 @@
 # Security Policy
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/Sysruna/seednow/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Sysruna/seednow)
+
 ## Reporting a vulnerability
 
 Please report security issues privately via GitHub Security Advisories on

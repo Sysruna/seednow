@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -64,19 +65,31 @@ def default_request(
     }
     if extra_headers:
         headers.update(extra_headers)
-    try:
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
-            raw = resp.read()
-            return resp.status, raw.decode("utf-8", errors="replace"), _validator_headers(resp.headers)
-    except urllib.error.HTTPError as e:
+    last_status, last_body, last_hdrs = 0, "", {}
+    for attempt in range(3):
         try:
-            body = e.read().decode("utf-8", errors="replace")
-        except Exception:  # pragma: no cover - defensive
-            body = ""
-        return int(e.code), body, _validator_headers(getattr(e, "headers", None))
-    except Exception:
-        return 0, "", {}
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+                raw = resp.read()
+                return resp.status, raw.decode("utf-8", errors="replace"), _validator_headers(resp.headers)
+        except urllib.error.HTTPError as e:
+            try:
+                body = e.read().decode("utf-8", errors="replace")
+            except Exception:  # pragma: no cover - defensive
+                body = ""
+            code = int(e.code)
+            hdrs = _validator_headers(getattr(e, "headers", None))
+            if code in (429, 500, 502, 503, 504) and attempt < 2:
+                last_status, last_body, last_hdrs = code, body, hdrs
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            return code, body, hdrs
+        except Exception:
+            last_status, last_body, last_hdrs = 0, "", {}
+            if attempt < 2:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+    return last_status, last_body, last_hdrs
 
 
 def default_fetcher(url: str, timeout: int = 20) -> tuple[int, str]:

@@ -1,0 +1,23 @@
+{
+  "name": "seednow",
+  "service_urn": "urn:x-sysruna:service:seednow:v1",
+  "version": "0.1.0",
+  "contracts_version": "0.2.2",
+  "status": "public",
+  "layer": "discovery",
+  "repository": "https://github.com/Sysruna/seednow",
+  "license": "Apache-2.0",
+  "summary": "Clean-room global & Korean startup grants, credits, accelerators & visas aggregator (Active-Only, Fail-Closed, EN/KO).",
+  "interfaces": [
+    "http",
+    "cli",
+    "mcp"
+  ],
+  "healthPath": "/health",
+  "llmsPath": "/llms.txt",
+  "authModes": [
+    "none"
+  ],
+  "homepage": "https://seednow.sysruna.com",
+  "mcpEndpoint": "/mcp"
+}

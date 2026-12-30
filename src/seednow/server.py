@@ -1712,7 +1712,9 @@ class SeedNowHandler(BaseHTTPRequestHandler):
                     "service": "seednow",
                     "version": __version__,
                     "generated_at_utc": manifest.get("generated_at_utc"),
+                    "effective_coverage": manifest.get("effective_coverage", "unknown"),
                     "counts": manifest.get("counts", {}),
+                    "sources": manifest.get("sources", {}),
                     "time_utc": to_utc_iso(datetime.now(timezone.utc)),
                 },
             )
