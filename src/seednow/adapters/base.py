@@ -79,7 +79,7 @@ def infer_disqualifiers(text: str, source_url: str) -> list[dict[str, str]]:
         ("prior_recipient", ("기선정", "기 선정", "기지원", "기 지원")),
         ("excluded_industry", ("사행성", "부동산", "유흥", "도박")),
         ("closed_or_suspended", ("휴업", "폐업", "휴·폐업")),
-        ("age_or_stage_mismatch", ("연령", "업력", "만 39세", "만 7년")),
+        ("age_or_stage_mismatch", ("연령 초과", "업력 초과", "만 나이 초과", "연령 제한", "업력 제한")),
     ]
     out: list[dict[str, str]] = []
     for code, words in rules:

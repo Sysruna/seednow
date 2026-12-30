@@ -197,7 +197,7 @@ def parse_kstartup_payload(
         if str(region_raw).strip() in ("None", "null", ""):
             region_raw = None
         disqualifiers = infer_disqualifiers(
-            " ".join(str(x) for x in (title, summary, exclusion_raw, age_raw) if x), url
+            " ".join(str(x) for x in (title, summary, exclusion_raw) if x), url
         )
         if exclusion_raw:
             disqualifiers.append(
@@ -261,7 +261,7 @@ def parse_kstartup_payload(
                 early_close_risk=True,
                 support_summary=summary or "K-Startup 공고 요약(원문 공고문 확인 필요)",
                 founder_stages=_stages_from_enyy(enyy_raw),
-                regions=[r.strip() for r in str(region_raw).split(",") if r.strip()] if region_raw else "전국",
+                regions=[r.strip() for r in str(region_raw).split(",") if r.strip()] if region_raw else ["전국"],
                 domains=[d.strip() for d in str(domain).split(",") if d.strip()] if domain else ["전 분야"],
                 disqualifiers=disqualifiers,
                 visa_requirements=[],
@@ -271,9 +271,9 @@ def parse_kstartup_payload(
                 apply_url=url,
                 sources=[
                     {
-                        "url": source_url,
-                        "kind": "official_api",
-                        "title": "K-Startup 공고정보 API (data.go.kr 15125364)",
+                        "url": url,
+                        "kind": "official_page",
+                        "title": "K-Startup 공고 원문 (data.go.kr 15125364)",
                         "verified_at_utc": verified,
                     }
                 ],
@@ -364,22 +364,40 @@ def fetch(
             ["missing_key:DATA_GO_KR_KEY"],
         )
 
+    max_pages = 5
     for name, endpoint in (("kisedKstartupService02", ENDPOINT_V02), ("kisedKstartupService01", ENDPOINT_V01)):
-        url = build_url(endpoint, service_key, page=1, per_page=per_page)
-        status, body = fetcher(url, 25)
-        if status != 200 or not body:
-            attempts.append(f"{name}: http {status or 'network'}")
-            continue
-        payload = parse_json(body)
-        if payload is None:
-            attempts.append(f"{name}: non-json response")
-            continue
-        recs = parse_kstartup_payload(payload, source_url=endpoint, now=now)
-        if recs:
-            attempts.append(f"{name}: ok ({len(recs)} records)")
+        all_recs: list[dict[str, Any]] = []
+        seen_cids: set[str] = set()
+        pages_ok = 0
+        for page in range(1, max_pages + 1):
+            url = build_url(endpoint, service_key, page=page, per_page=per_page)
+            status, body = fetcher(url, 25)
+            if status != 200 or not body:
+                attempts.append(f"{name} p{page}: http {status or 'network'}")
+                break
+            payload = parse_json(body)
+            if payload is None:
+                attempts.append(f"{name} p{page}: non-json response")
+                break
+            raw_rows = _extract_items(payload)
+            recs = parse_kstartup_payload(payload, source_url=endpoint, now=now)
+            pages_ok += 1
+            new_cnt = 0
+            for r in recs:
+                cid = r.get("canonical_id")
+                if cid and cid not in seen_cids:
+                    seen_cids.add(cid)
+                    all_recs.append(r)
+                    new_cnt += 1
+            if len(raw_rows) < per_page or new_cnt == 0:
+                break
+        if all_recs:
+            attempts.append(f"{name}: ok ({len(all_recs)} records across {pages_ok} page(s))")
             return AdapterResult(
-                ADAPTER, LAYER, "complete", recs, f"{name} ok", attempts
+                ADAPTER, LAYER, "complete", all_recs, f"{name} ok", attempts
             )
+        if pages_ok == 0:
+            continue
         attempts.append(f"{name}: empty items")
 
     if robots_disallowed(WEB_FALLBACK):

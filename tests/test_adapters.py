@@ -258,5 +258,5 @@ def test_kstartup_real_v02_snake_case_payload():
     assert r["eligibility"]["founder_stages"] == ["pre_seed", "seed", "early_3y", "growth_7y"]
     assert r["eligibility"]["domains"] == ["행사ㆍ네트워크"]
     assert any(c.startswith("업력 조건:") for c in r["critical_caveats"])
-    assert "age_or_stage_mismatch" in {d["code"] for d in r["eligibility"]["disqualifiers"]}
+    assert "age_or_stage_mismatch" not in {d["code"] for d in r["eligibility"]["disqualifiers"]}
     assert r["compliance"]["apply_url"].startswith("https://www.k-startup.go.kr/")
