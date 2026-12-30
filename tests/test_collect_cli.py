@@ -37,7 +37,7 @@ def test_collect_without_keys_preserves_existing_records(tmp_path, monkeypatch, 
     # first build baseline
     builder.build("entities", out, now=NOW)
     baseline = len(builder.read_jsonl(out / "active_founders.jsonl"))
-    assert baseline == 10
+    assert baseline == 17
 
     # inject a fake previously-collected API record into the existing dist
     active = builder.read_jsonl(out / "active_founders.jsonl")
@@ -47,7 +47,10 @@ def test_collect_without_keys_preserves_existing_records(tmp_path, monkeypatch, 
     feed["records"] = active
     (out / "active.json").write_text(json.dumps(feed, ensure_ascii=False), encoding="utf-8")
 
-    manifest = collector.collect("entities", out, now=NOW, run_api=True)
+    # Offline custom fetcher: keyless POST-only global adapters fail closed (no network).
+    manifest = collector.collect(
+        "entities", out, now=NOW, run_api=True, fetcher=lambda url, timeout=20: (500, "")
+    )
     ids = {r["canonical_id"] for r in builder.read_jsonl(out / "active_founders.jsonl")}
     # existing records + seeds are all retained even though API keys were missing (fail-closed)
     assert "global-nvidia-inception" in ids
@@ -59,7 +62,7 @@ def test_collect_without_keys_preserves_existing_records(tmp_path, monkeypatch, 
 def test_cli_validate_preflight_build(root, tmp_path, capsys):
     assert cli.main(["validate", "--entities", str(root / "entities"), "--now", "2026-12-30T00:00:00Z"]) == 0
     out = capsys.readouterr().out
-    assert json.loads(out)["records"] == 10
+    assert json.loads(out)["records"] == 18
 
     assert cli.main(["preflight", str(root / "entities"), "--now", "2026-12-30T00:00:00Z", "--max-age-days", "7"]) == 0
     assert cli.main(["preflight", str(root / "entities"), "--now", "2027-06-01T00:00:00Z", "--max-age-days", "7"]) == 1

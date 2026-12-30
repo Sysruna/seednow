@@ -6,8 +6,8 @@ from pathlib import Path
 
 from seednow import collect as collector
 from seednow import httpcache
-from seednow.adapters import l1_bizinfo, l1_gov24, l1_kstartup
-from seednow.httpcache import CachedFetcher, cache_key, classify, sanitize_url
+from seednow.adapters import l1_bizinfo, l1_gov24, l1_grantsgov, l1_kstartup
+from seednow.httpcache import CachedFetcher, cache_key, cache_key_post, classify, sanitize_url
 
 NOW = datetime(2026, 12, 30, 0, 0, 0, tzinfo=timezone.utc)
 
@@ -246,22 +246,92 @@ def test_collect_uses_disk_cache_for_real_fetcher_only(tmp_path, monkeypatch, ro
             }
         return 200, json.dumps(payload, ensure_ascii=False), {}
 
+    post_calls: list[str] = []
+
+    def fake_post_request(url, timeout=20, extra_headers=None, body="", content_type="application/json"):
+        post_calls.append(url.split("?")[0])
+        if "api.grants.gov" in url and url.endswith("/search2"):
+            if '"keyword":"startup"' in body:
+                payload = {
+                    "errorcode": 0,
+                    "data": {
+                        "oppHits": [
+                            {
+                                "id": "999001",
+                                "number": "TEST-2027-01",
+                                "title": "FY 2027 Startup Innovation Research Grant (SBIR)",
+                                "agency": "Test Agency",
+                                "openDate": "12/01/2026",
+                                "closeDate": "02/28/2027",
+                                "oppStatus": "posted",
+                            }
+                        ]
+                    },
+                }
+            else:
+                payload = {"errorcode": 0, "data": {"oppHits": []}}
+            return 200, json.dumps(payload), {}
+        if "api.grants.gov" in url and url.endswith("/fetchOpportunity"):
+            payload = {
+                "errorcode": 0,
+                "data": {
+                    "synopsis": {
+                        "synopsisDesc": "Support for US small business innovation.",
+                        "awardCeiling": "500000",
+                        "responseDateDesc": "Deadline 5:00pm ET",
+                        "applicantTypes": "[{'id': '23', 'description': 'Small businesses'}]",
+                    }
+                },
+            }
+            return 200, json.dumps(payload), {}
+        if "api.tech.ec.europa.eu" in url:
+            payload = {
+                "totalResults": 1,
+                "pageSize": 100,
+                "pageNumber": 1,
+                "results": [
+                    {
+                        "metadata": {
+                            "identifier": ["HORIZON-EIC-2027-TEST"],
+                            "title": ["EIC Test Accelerator Call"],
+                            "callIdentifier": ["HORIZON-EIC-2027-TEST"],
+                            "frameworkProgramme": ["43108390"],
+                            "status": ["31094502"],
+                            "deadlineDate": ["2027-05-01T00:00:00.000+0000"],
+                            "startDate": ["2027-01-01T00:00:00.000+0000"],
+                            "typesOfAction": ["HORIZON Grant"],
+                            "descriptionByte": ["<p>Test call for startups</p>"],
+                        }
+                    }
+                ],
+            }
+            return 200, json.dumps(payload), {}
+        return 404, "", {}
+
     monkeypatch.setattr(httpcache, "default_request", fake_request)
+    monkeypatch.setattr(httpcache, "default_post_request", fake_post_request)
 
     out = tmp_path / "dist"
     collector.collect(root / "entities", out, now=NOW)
     first_calls = len(calls)
     assert first_calls == 3
+    assert len(post_calls) == 10  # 8 Grants.gov searches + 1 detail + 1 EU search
     report1 = json.loads((out / "collect_report.json").read_text(encoding="utf-8"))
     assert report1["http_cache"]["enabled"] is True
-    assert report1["http_cache"]["misses"] == 3
+    assert report1["http_cache"]["misses"] == 13
+    adapters1 = {a["adapter"]: a for a in report1["adapters"]}
+    assert adapters1["l1_grantsgov"]["coverage_status"] == "complete"
+    assert adapters1["l1_grantsgov"]["records"] == 1
+    assert adapters1["l1_eu_funding"]["coverage_status"] == "complete"
+    assert adapters1["l1_eu_funding"]["records"] == 1
     assert all(a["coverage_status"] == "complete" for a in report1["adapters"][:-1])
 
     # Second run inside the TTL: zero upstream calls, same complete coverage.
     collector.collect(root / "entities", out, now=NOW)
     assert len(calls) == first_calls
+    assert len(post_calls) == 10
     report2 = json.loads((out / "collect_report.json").read_text(encoding="utf-8"))
-    assert report2["http_cache"]["hits"] == 3
+    assert report2["http_cache"]["hits"] == 13
     assert all(a["coverage_status"] == "complete" for a in report2["adapters"][:-1])
 
     # Nothing secret in cache file names or contents.
@@ -285,6 +355,63 @@ def test_collect_uses_disk_cache_for_real_fetcher_only(tmp_path, monkeypatch, ro
     report3 = json.loads((out2 / "collect_report.json").read_text(encoding="utf-8"))
     assert report3["http_cache"] == {"enabled": False}
     assert len(custom_calls) >= 1
+
+
+def test_post_cache_identity_body_and_no_secret_leak(tmp_path):
+    clock = _Clock()
+
+    class _PostTransport:
+        def __init__(self, responder):
+            self.responder = responder
+            self.calls: list[tuple[str, str, str]] = []
+
+        def __call__(self, url, timeout, headers, body, content_type):
+            self.calls.append((url, body, content_type))
+            return self.responder(url, body)
+
+    transport = _PostTransport(lambda url, body: (200, '{"ok": true}', {"etag": 'W/"p1"'}))
+    cache = CachedFetcher(
+        cache_dir=tmp_path / "http",
+        transport=_Transport(lambda url, h: (200, "{}", {})),
+        post_transport=transport,
+        clock=clock,
+    )
+    url = "https://api.example.test/rest/search?apiKey=SECRET_API_KEY&pageNumber=1&text=***"
+    body_a = '{"q":"A"}'
+    body_b = '{"q":"B"}'
+
+    assert cache.post(url, body_a, 30, "multipart/form-data; boundary=x") == (200, '{"ok": true}')
+    assert len(transport.calls) == 1
+    assert transport.calls[0][2] == "multipart/form-data; boundary=x"
+
+    # Same URL + body inside TTL: served from disk, zero network calls.
+    clock.advance(6 * 3600 - 1)
+    assert cache.post(url, body_a, 30) == (200, '{"ok": true}')
+    assert len(transport.calls) == 1
+    assert cache.stats["hits"] == 1
+
+    # Different body on the same endpoint is a different cache identity.
+    assert cache.post(url, body_b, 30) == (200, '{"ok": true}')
+    assert len(transport.calls) == 2
+    assert cache_key_post(url, body_a) != cache_key_post(url, body_b)
+
+    files = [p for p in (tmp_path / "http").rglob("*") if p.is_file()]
+    assert len(files) == 2
+    for p in files:
+        text = p.read_text(encoding="utf-8")
+        assert "SECRET_API_KEY" not in str(p)
+        assert "SECRET_API_KEY" not in text
+        assert "apiKey=REDACTED" in text
+        entry = json.loads(text)
+        assert entry["method"] == "POST"
+        assert entry["body_sha256"] == __import__("hashlib").sha256(body_a.encode()).hexdigest() or entry[
+            "body_sha256"
+        ] == __import__("hashlib").sha256(body_b.encode()).hexdigest()
+        assert "body" in entry and entry["body"] == '{"ok": true}'
+
+    # Grants.gov fetchOpportunity is a detail endpoint -> 24h TTL.
+    assert classify(l1_grantsgov.DETAIL_URL) == "detail"
+    assert classify(l1_grantsgov.SEARCH_URL) == "list"
 
 
 def test_repo_safety_guards_for_cache(root: Path):

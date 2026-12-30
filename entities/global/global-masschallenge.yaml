@@ -1,0 +1,75 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-masschallenge
+revision_digest: sha256:7379c6c0920cd9feaae7a6a20c9b1dd559c20020e98a45a29851efc1cc4b5ca5
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality:
+- any
+status: rolling
+audience_role: founder_company
+title: MassChallenge Accelerator (매스챌린지 액셀러레이터)
+official_notice_no: null
+governing_agency: MassChallenge
+executing_agency: MassChallenge
+funding_nature: accelerator_program
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: '프로그램·지역별 기수 모집 (예: 스위스 2026 접수 1/14~3/4)'
+  deadline_tz: America/New_York
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 무지분(zero-equity)·신청비 무료 액셀러레이터 네트워크(보스턴·스위스·영국·텍사스·멕시코·이스라엘 등). 전 세계 스타트업
+    지원 가능, 비희석 상금 경쟁(스위스 최대 CHF 1M, 영국 £20K 등).
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  - early_3y
+  regions:
+  - 미국
+  - 스위스
+  - 영국
+  - 멕시코
+  - 이스라엘
+  - 전 세계
+  domains:
+  - 전 분야
+  disqualifiers:
+  - code: age_or_stage_mismatch
+    reason: '초기 액셀러레이터 기준: 지분 투자 누적 $1M 미만·연매출 $2M 미만(HealthTech/FinTech 수직 프로그램은
+      각 $10M 미만).'
+    source_url: https://masschallenge.org/programs-all
+  visa_requirements: []
+critical_caveats:
+- '프로그램·지역별 접수 기간이 다름(예: 스위스 2026년 접수는 2026-01-14~03-04 종료).'
+- 상금은 경쟁 방식의 비희석 현금상 — 참가만으로 지급이 보장되지 않음.
+- 일부 프로그램은 2~3주 현지 체류가 필요하며 항공·숙소는 자비.
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://masschallenge.org/programs-all
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://masschallenge.org/programs-all
+  kind: official_page
+  title: MassChallenge Programs
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://masschallenge.org/programs-switzerland/
+  kind: official_page
+  title: MassChallenge Switzerland
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://masschallenge.org/programs-united-kingdom
+  kind: official_page
+  title: MassChallenge UK
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

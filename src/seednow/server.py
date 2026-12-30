@@ -206,6 +206,11 @@ INDEX_HTML = r"""<!doctype html>
     </div>
 
     <div>
+      <div class="grp-lbl" id="lblScope">Scope</div>
+      <div class="pills" id="scopePills"></div>
+    </div>
+
+    <div>
       <div class="grp-lbl" id="lblTopic">Topic / Business Field</div>
       <div class="pills" id="topicPills"></div>
     </div>
@@ -327,7 +332,12 @@ const REGION_EN = {
   '전국':'Korea (Nationwide)','서울':'Seoul','경기':'Gyeonggi','인천':'Incheon','부산':'Busan','대구':'Daegu',
   '광주':'Gwangju','대전':'Daejeon','울산':'Ulsan','세종':'Sejong','강원':'Gangwon','충북':'Chungbuk',
   '충남':'Chungnam','전북':'Jeonbuk','전남':'Jeonnam','경북':'Gyeongbuk','경남':'Gyeongnam','제주':'Jeju',
-  '전남광주':'Jeonnam/Gwangju','Global':'Global','Japan':'Japan'
+  '전남광주':'Jeonnam/Gwangju','Global':'Global','Japan':'Japan',
+  '전 세계':'Worldwide','미국 (US)':'United States (US)','유럽연합 (EU)':'European Union (EU)',
+  '미국':'United States','영국':'United Kingdom','스위스':'Switzerland','싱가포르':'Singapore',
+  '인도':'India','멕시코':'Mexico','이스라엘':'Israel','미국 (샌프란시스코)':'US (San Francisco)',
+  '미국 (실리콘밸리)':'US (Silicon Valley)','영국 (런던)':'UK (London)','인도 (방갈로르)':'India (Bangalore)',
+  '한국 (서울 배치)':'Korea (Seoul)'
 };
 
 const STAGE_LABEL = {
@@ -343,7 +353,8 @@ const UI = {
     heroSub: 'Startup grants, cloud credits, office spaces, accelerators, and visas — expired or discontinued items are automatically removed.',
     loading: 'Loading live verified programs…',
     meta: (n, up, ts) => `Live verified · ${n} active${up ? ` · ${up} upcoming` : ''} · Updated ${ts} · Data CC BY 4.0`,
-    scope: (l1, l5, l4) => `Coverage: K-Startup API (${l1}) + Global Credits & Visas (${l5}) + Korea OI (${l4}) · Bizinfo, Gov24 & R&D APIs coming soon`,
+    scope: (kr, gl) => `Coverage: Korea ${kr} · Global ${gl} — K-Startup API, U.S. Grants.gov, EU Funding & Tenders, curated credits/accelerators/visas · Bizinfo, Gov24 & R&D APIs coming soon`,
+    lblScope:'Scope (Korea / Global)', scopeAll:'All', scopeKr:'Korea', scopeGlobal:'Global',
     kAll:'Active Total', kSoon:'Closing Soon (D-7)', kOpen:'Open Now', kRoll:'Always Open / Rolling', kUp:'Upcoming',
     ph:'Search by idea, visa, foreign eligibility, agency, or keyword…',
     lblTopic:'Topic / Business Field', lblType:'Support Type', lblStage:'Business Stage',
@@ -373,7 +384,8 @@ const UI = {
     heroSub: '창업 지원금·클라우드 크레딧·입주 공간·액셀러레이터·비자 정보를 모았습니다. 마감되거나 중단된 공고는 자동으로 제외됩니다.',
     loading: '실시간 검증된 공고를 불러오는 중…',
     meta: (n, up, ts) => `실시간 검증 · 현재 신청 가능 ${n}건${up ? ` · 예정 ${up}건` : ''} · 갱신 ${ts} · 데이터 CC BY 4.0`,
-    scope: (l1, l5, l4) => `수집 범위: 현재 K-Startup(${l1}건) · 글로벌 크레딧/비자(${l5}건) · 국내 OI(${l4}건) 중심 — 기업마당·보조금24·R&D 연동 확대 예정`,
+    scope: (kr, gl) => `수집 범위: 국내 ${kr}건 · 글로벌 ${gl}건 — K-Startup API · 미국 Grants.gov · EU Funding & Tenders · 글로벌 크레딧/액셀러레이터/비자 시드 · 기업마당·보조금24·R&D 연동 확대 예정`,
+    lblScope:'국내 · 글로벌', scopeAll:'전체', scopeKr:'국내', scopeGlobal:'글로벌',
     kAll:'전체 신청 가능', kSoon:'마감 임박 (D-7)', kOpen:'모집 중', kRoll:'상시 모집', kUp:'모집 예정',
     ph:'검색: 사업 분야, 비자, 외국인 가능, 기관명, 키워드…',
     lblTopic:'주제 · 내 사업 분야', lblType:'지원 유형', lblStage:'창업 단계',
@@ -413,7 +425,7 @@ function detectDefaultLang(){
 
 let lang = detectDefaultLang();
 let allRecords = [], upcomingRecords = [], genAt = '';
-const state = { status:'all', topic:'all', type:'all', stage:'all', region:'all', nat:'all', sort:'deadline', q:'' };
+const state = { status:'all', scope:'all', topic:'all', type:'all', stage:'all', region:'all', nat:'all', sort:'deadline', q:'' };
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const hasHangul = (s) => /[\uac00-\ud7a3]/.test(String(s || ''));
@@ -432,6 +444,16 @@ function normRegions(r){
     else out.push('전국');
   }
   return [...new Set(out)];
+}
+
+function isGlobalScope(r){
+  return String(r.country_scope || 'KR').toUpperCase() !== 'KR';
+}
+
+function scopeMatches(r, sid){
+  if (sid === 'all') return true;
+  if (sid === 'kr') return !isGlobalScope(r);
+  return isGlobalScope(r);
 }
 
 function cleanDisqualifiers(r){
@@ -558,6 +580,7 @@ function getFiltered(ignoreKey){
   const terms = expandSearchTerms(state.q);
   return base.filter(r => {
     if (ignoreKey !== 'status' && state.status !== 'all' && state.status !== 'upcoming' && r.status !== state.status) return false;
+    if (ignoreKey !== 'scope' && !scopeMatches(r, state.scope)) return false;
     if (ignoreKey !== 'topic' && !topicMatches(r, state.topic)) return false;
     if (ignoreKey !== 'type' && state.type !== 'all' && r.funding_nature !== state.type) return false;
     if (ignoreKey !== 'stage' && state.stage !== 'all' && !((r.eligibility||{}).founder_stages||[]).includes(state.stage)) return false;
@@ -581,6 +604,7 @@ function renderStaticText(){
   document.getElementById('kRollL').textContent = t.kRoll;
   document.getElementById('kUpL').textContent = t.kUp;
   document.getElementById('q').placeholder = t.ph;
+  document.getElementById('lblScope').textContent = t.lblScope;
   document.getElementById('lblTopic').textContent = t.lblTopic;
   document.getElementById('lblType').textContent = t.lblType;
   document.getElementById('lblStage').textContent = t.lblStage;
@@ -592,10 +616,9 @@ function renderStaticText(){
   document.getElementById('footL').textContent = t.footL;
   document.getElementById('metaLine').textContent = allRecords.length ? t.meta(allRecords.length, upcomingRecords.length, fmtGen(genAt)) : t.loading;
 
-  const l1 = allRecords.filter(r => r.layer === 'L1_GOV_API').length;
-  const l5 = allRecords.filter(r => r.layer === 'L5_GLOBAL_MANUAL').length;
-  const l4 = allRecords.filter(r => r.layer === 'L4_PRIVATE_OPERATOR').length;
-  document.getElementById('scopeLine').textContent = allRecords.length ? t.scope(l1, l5, l4) : '';
+  const krN = allRecords.filter(r => !isGlobalScope(r)).length;
+  const glN = allRecords.filter(r => isGlobalScope(r)).length;
+  document.getElementById('scopeLine').textContent = allRecords.length ? t.scope(krN, glN) : '';
 
   const sStage = document.getElementById('selStage');
   sStage.innerHTML = STAGE_DEFS.map(x => `<option value="${x.id}">${esc(x[lang])}</option>`).join('');
@@ -621,6 +644,15 @@ function renderStaticText(){
 }
 
 function renderPills(){
+  const t = UI[lang];
+  const scBase = getFiltered('scope');
+  const scDefs = [['all', t.scopeAll], ['kr', t.scopeKr], ['global', t.scopeGlobal]];
+  document.getElementById('scopePills').innerHTML = scDefs.map(([id, label]) => {
+    const cnt = scBase.filter(r => scopeMatches(r, id)).length;
+    return `<button type="button" class="pill${state.scope===id?' on':''}" data-scope="${id}">${esc(label)} <span class="cnt">${cnt}</span></button>`;
+  }).join('');
+  document.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { state.scope = b.dataset.scope; render(); });
+
   const tBase = getFiltered('topic');
   document.getElementById('topicPills').innerHTML = TOPIC_DEFS.map(def => {
     const cnt = tBase.filter(r => topicMatches(r, def.id)).length;
@@ -801,7 +833,7 @@ function openModal(cid){
 }
 
 function resetAll(){
-  state.status='all'; state.topic='all'; state.type='all'; state.stage='all';
+  state.status='all'; state.scope='all'; state.topic='all'; state.type='all'; state.stage='all';
   state.region='all'; state.nat='all'; state.sort='deadline'; state.q='';
   document.getElementById('q').value='';
   renderStaticText(); render();

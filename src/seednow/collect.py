@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import build as builder
-from .adapters import l1_bizinfo, l1_gov24, l1_kstartup, l5_yaml
+from .adapters import l1_bizinfo, l1_eu_funding, l1_gov24, l1_grantsgov, l1_kstartup, l5_yaml
 from .adapters.base import AdapterResult, default_fetcher
 from .httpcache import CachedFetcher
 from .lifecycle import LifecycleEngine, apply_retention, load_tombstones
@@ -56,7 +56,7 @@ def collect(
             cache = candidate
             active_fetcher = candidate
     if run_api:
-        for mod in (l1_kstartup, l1_bizinfo, l1_gov24):
+        for mod in (l1_kstartup, l1_bizinfo, l1_gov24, l1_grantsgov, l1_eu_funding):
             try:
                 results.append(mod.fetch(now=now, fetcher=active_fetcher))
             except Exception as e:  # fail-closed: an adapter crash is a failed sweep

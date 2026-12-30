@@ -31,16 +31,16 @@ Clean-room open-source startup grants, credits, accelerators & visas aggregator 
 
 | Layer | 대상 | 수집 방식 |
 | --- | --- | --- |
-| `L1_GOV_API` | K-Startup(data.go.kr `15125364`), 기업마당(`bizinfoApi.do`), 보조금24(`15113968`) | 공식 API 우선 + 웹 폴백. 키는 CI Secrets / 호스트 `.env`에만 |
+| `L1_GOV_API` | K-Startup(data.go.kr `15125364`), 기업마당(`bizinfoApi.do`), 보조금24(`15113968`) · 글로벌 무키 API: 미국 Grants.gov(`search2`/`fetchOpportunity`), EU Funding & Tenders Search API(`SEDIA`) | 공식 API 우선 + 웹 폴백. 키는 CI Secrets / 호스트 `.env`에만(Grants.gov·EU SEDIA는 키 불필요) |
 | `L2_RD_AGENCY_PUBCORP` | IRIS·SMETECH·NIPA·KOCCA 등 공공기관 | 공식 소스 기반 확장 예정 (Phase 2) |
 | `L3_REGIONAL_LOCAL` | 지자체·지역 창업지원 | 지역 포털 RSS·오픈API 예정 (Phase 2) |
 | `L4_PRIVATE_OPERATOR` | 국내 민간 오픈이노베이션·액셀러레이터 (`entities/kr-oi/`) | 수동 큐레이션 YAML + 변경 감지 Issue |
 | `L5_GLOBAL_MANUAL` | 글로벌 크레딧·액셀러레이터·비자 (`entities/global/`) | Canonical YAML + 주간 자동 검증 |
 
 ### 초기 수록 예시 (2026-12-30 검증)
-- **글로벌 크레딧**: NVIDIA Inception, AWS Activate, Cloudflare for Startups, Microsoft for Startups Founders Hub, Google for Startups Cloud Program
-- **글로벌 액셀러레이터**: Y Combinator Spring 2027
-- **비자**: 일본 Startup Visa(3,000만 엔 신기준·JLPT 등 요건 구조화), 스타트업 코리아 특별비자 **D-8-4(S)** / **D-8-4** / **D-10-2** / OASIS 경로
+- **글로벌 크레딧**: NVIDIA Inception, AWS Activate, Cloudflare for Startups, Microsoft for Startups Founders Hub, Google for Startups Cloud Program, Notion for Startups
+- **글로벌 액셀러레이터**: Y Combinator Spring 2027, Techstars, 500 Global Flagship, MassChallenge, Entrepreneur First, Plug and Play, K-Startup Grand Challenge 2027(예정)
+- **비자**: 일본 Startup Visa(3,000만 엔 신기준·JLPT 등 요건 구조화), 스타트업 코리아 특별비자 **D-8-4(S)** / **D-8-4** / **D-10-2** / OASIS 경로, 싱가포르 EntrePass
 - **국내 오픈이노베이션**: NAVER D2SF, Antler Korea
 - **영구 차단 목록(예시)**: 캐나다 Start-Up Visa(2026-06-30 중단), 2027 중기부 예비창업패키지(통합공고 제외), NLnet NGI Zero Commons Fund(2026-06-01 종료)
 

@@ -1,0 +1,69 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-notion-for-startups
+revision_digest: sha256:e35d1245bbdd3627cb70a15ebaa49c2ef6710122824998a7759d4e39f4531829
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality:
+- any
+status: rolling
+audience_role: founder_company
+title: Notion for Startups (노션 스타트업 무료 플랜·AI 크레딧)
+official_notice_no: null
+governing_agency: Notion Labs, Inc.
+executing_agency: Notion for Startups
+funding_nature: in_kind
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 상시 접수 (심사 3~5영업일)
+  deadline_tz: America/Los_Angeles
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 적격 스타트업에 Notion Business 플랜(Notion AI 포함) 무료 제공 — 파트너 제휴 6개월, 비제휴 3개월,
+    10인 미만/SMB 1개월. 최대 $12,000 상당(100명 기준, Business $20/멤버/월 연간 결제).
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  - early_3y
+  - growth_7y
+  regions:
+  - 전 세계
+  domains:
+  - 전 분야
+  disqualifiers:
+  - code: prior_recipient
+    reason: 현재 유료 Notion 고객이거나 과거 유료 플랜·프로모션(인앱 체험 포함) 이력이 있으면 대상 제외.
+    source_url: https://www.notion.com/help/notion-for-startups
+  - code: age_or_stage_mismatch
+    reason: 직원 100명 이상 기업 제외; 10명 미만·서비스업(SMB)은 1개월 제공.
+    source_url: https://www.notion.com/help/notion-for-startups
+  visa_requirements: []
+critical_caveats:
+- 회사 도메인 이메일·공개 웹사이트 필요(Gmail 등 개인 이메일 불가).
+- 파트너(VC·액셀러레이터) 경유 시 6개월, 직접 신청 시 3개월(심사에 따라 1개월).
+- 기업당 1회만 적용(중복 프로모션 불가), 심사 약 3~5영업일.
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://www.notion.com/startups
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://www.notion.com/startups
+  kind: official_page
+  title: Notion for Startups
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.notion.com/help/notion-for-startups
+  kind: official_page
+  title: Notion Help — Notion for startups
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

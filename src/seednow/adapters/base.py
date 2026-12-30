@@ -86,6 +86,57 @@ def default_fetcher(url: str, timeout: int = 20) -> tuple[int, str]:
     return status, body
 
 
+def default_post_request(
+    url: str,
+    timeout: int = 20,
+    extra_headers: dict[str, str] | None = None,
+    body: str = "",
+    content_type: str = "application/json",
+) -> tuple[int, str, dict[str, str]]:
+    """Plain urllib POST that also returns ETag / Last-Modified validators.
+    Used by the keyless POST-only global APIs (Grants.gov, EU Funding & Tenders).
+    Errors are reduced to a bare code — the URL and body are never echoed back."""
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json, text/xml, text/html;q=0.8, */*;q=0.5",
+        "Content-Type": content_type,
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    data = (body or "").encode("utf-8")
+    try:
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+            raw = resp.read()
+            return resp.status, raw.decode("utf-8", errors="replace"), _validator_headers(resp.headers)
+    except urllib.error.HTTPError as e:
+        try:
+            text = e.read().decode("utf-8", errors="replace")
+        except Exception:  # pragma: no cover - defensive
+            text = ""
+        return int(e.code), text, _validator_headers(getattr(e, "headers", None))
+    except Exception:
+        return 0, "", {}
+
+
+def default_post(url: str, body: str = "", timeout: int = 20, content_type: str = "application/json") -> tuple[int, str]:
+    """Plain urllib POST fetcher (url, body, timeout, content_type) -> (status, body)."""
+    status, text, _ = default_post_request(url, timeout, None, body, content_type)
+    return status, text
+
+
+def post_for(fetcher: Any) -> Callable[..., tuple[int, str]] | None:
+    """Return the POST callable for a fetcher, or None when the fetcher is a
+    custom GET-only callable (offline tests): such callers never touch the
+    network from a POST-only adapter."""
+    post = getattr(fetcher, "post", None)
+    if callable(post):
+        return post
+    if fetcher is default_fetcher or fetcher is None:
+        return default_post
+    return None
+
+
 def parse_json(text: str) -> Any | None:
     try:
         return json.loads(text)

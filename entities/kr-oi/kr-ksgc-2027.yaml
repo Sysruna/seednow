@@ -1,0 +1,86 @@
+schema_version: kr-startup-grants/v1
+canonical_id: kr-ksgc-2027
+revision_digest: sha256:c501e166d1f8423194a7ef0cf1047af3c6aea5edd3745abbc2792e9dd655390e
+layer: L5_GLOBAL_MANUAL
+country_scope: KR
+target_nationality:
+- foreign_national
+- foreign_entity
+status: upcoming
+audience_role: founder_company
+title: K-Startup Grand Challenge 2027 (케이-스타트업 그랜드 챌린지)
+official_notice_no: null
+governing_agency: 중소벤처기업부 (Ministry of SMEs and Startups)
+executing_agency: 창업진흥원 (KOSME·KISED) · KSGC Secretariat
+funding_nature: accelerator_program
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 2027 차수 공고 미발표 (2026 접수 2026-06-17 15:00 KST 마감)
+  deadline_tz: Asia/Seoul
+  is_rolling: false
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: '한국 시장 진출을 원하는 해외 (예비)창업기업 대상 정부 액셀러레이터. 3단계(80→40→20팀)로 시장 탐색·정착·성장을 지원:
+    비자 추천(D-10-2·D-8-4), 법인 설립 지원, 판교·강남 오피스, 투자 IR·국내 파트너 매칭, 일부 항공·숙박비.'
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  - early_3y
+  - growth_7y
+  regions:
+  - 전국
+  domains:
+  - 전 분야
+  disqualifiers:
+  - code: age_or_stage_mismatch
+    reason: 설립 7년 이내(신산업 분야 10년 이내) (예비)창업기업 — 2026년 기준 2019-05-07(신산업 2016-05-07)
+      이후 설립.
+    source_url: https://ksgc.global/guidelines/KSGC_2026_Recruitment_Guidelines.pdf
+  - code: visa_status_mismatch
+    reason: 대표(CEO)와 공동대표 전원이 한국 국적이 아니어야 하며, 비자 문제로 입국이 불가한 경우 제외.
+    source_url: https://ksgc.global/guidelines/KSGC_2026_Recruitment_Guidelines.pdf
+  - code: prior_recipient
+    reason: 기존 참여 이력·중복 신청은 자격 심사에서 제외될 수 있음.
+    source_url: https://ksgc.global/guidelines/KSGC_2026_Recruitment_Guidelines.pdf
+  visa_requirements:
+  - visa_or_status: D-10-2 기술창업준비비자
+    requirement: Phase 2(40팀) 선정 시 창업준비비자 추천서 발급(유효 1년).
+    reason: KSGC 2026 모집 공고문 — Phase 2 Visa Support
+    source_url: https://ksgc.global/guidelines/KSGC_2026_Recruitment_Guidelines.pdf
+  - visa_or_status: D-8-4 기술창업비자
+    requirement: Phase 3(20팀) 선정 시 기술창업비자 추천서 발급(유효 2년), Phase 3 진출 시 한국 법인 설립 필요.
+    reason: KSGC 2026 모집 공고문 — Phase 3 Visa Support
+    source_url: https://ksgc.global/guidelines/KSGC_2026_Recruitment_Guidelines.pdf
+critical_caveats:
+- 2026년 메인 트랙 접수는 2026-05-06~06-17 15:00 KST에 마감됐고, 2027년 공고는 2026-11-23 기준 미발표.
+- 2026 프로그램 기간은 2026-07~2027-04. 상태 'upcoming'은 차년도 공고 대기 중임을 뜻함.
+- Phase 3 진출 시 한국 법인 설립이 필수.
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://ksgc.global/
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://ksgc.global/
+  kind: official_page
+  title: K-Startup Grand Challenge (ksgc.global)
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://ksgc.global/guidelines/KSGC_2026_Recruitment_Guidelines.pdf
+  kind: official_pdf
+  title: KSGC 2026 Call for Applications Guidelines (중기부 공고 제2026-316호)
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.kised.or.kr/board.es?act=view&bid=0006&list_no=4485&mid=a10305000000
+  kind: official_page
+  title: 창업진흥원 보도자료 — 2026 KSGC 참가기업 모집
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

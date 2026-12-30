@@ -27,12 +27,12 @@ def test_http_server_endpoints(built_dist):
         assert code == 200
         data = json.loads(body)
         assert data["ok"] is True and data["service"] == "seednow"
-        assert data["counts"]["active_founders"] == 10
+        assert data["counts"]["active_founders"] == 17
 
         code, ctype, body = _get(base + "/v1/active.json")
         assert code == 200 and "application/json" in ctype
         feed = json.loads(body)
-        assert len(feed["records"]) == 10
+        assert len(feed["records"]) == 17
 
         code, ctype, body = _get(base + "/v1/feeds/active.xml")
         assert code == 200 and "xml" in ctype
@@ -52,6 +52,10 @@ def test_http_server_endpoints(built_dist):
         code, ctype, body = _get(base + "/")
         assert code == 200 and "text/html" in ctype
         assert "SeedNow" in body
+        # quick Korea / Global scope filter present (KO + EN labels)
+        assert 'id="scopePills"' in body
+        assert "scopeKr" in body and "scopeGlobal" in body
+        assert "국내" in body and "글로벌" in body
 
         code, ctype, body = _get(base + "/does-not-exist")
         assert code == 404

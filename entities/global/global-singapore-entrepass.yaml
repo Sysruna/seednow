@@ -1,0 +1,83 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-singapore-entrepass
+revision_digest: sha256:5042237e520072db85d6a43c0bdf7585b85f3f02d8ed448c362fa0d3a606017b
+layer: L5_GLOBAL_MANUAL
+country_scope: SG
+target_nationality:
+- foreign_national
+- foreign_entity
+status: rolling
+audience_role: individual_founder
+title: Singapore EntrePass (싱가포르 외국인 창업 비자)
+official_notice_no: null
+governing_agency: Ministry of Manpower (MOM), Singapore
+executing_agency: MOM · Enterprise Singapore
+funding_nature: visa_program
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 상시 접수 (처리 약 6주)
+  deadline_tz: Asia/Singapore
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 싱가포르에서 벤처 투자 유치 또는 혁신 기술 보유 사업을 운영하려는 외국인 창업가용 취업 패스. 모든 국적 신청 가능. ACRA
+    등록 Pte. Ltd. 지분 30% 이상 보유 + 5개 자격 기준 중 1개 이상 충족.
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  - early_3y
+  - growth_7y
+  regions:
+  - 싱가포르
+  domains:
+  - 전 분야
+  disqualifiers:
+  - code: missing_local_entity
+    reason: ACRA에 등록된 싱가포르 Pte. Ltd. 설립 및 지분 30% 이상 보유 필요.
+    source_url: https://www.mom.gov.sg/passes-and-permits/entrepass/eligibility
+  - code: excluded_industry
+    reason: 커피숍·호커센터·바·노래방·마사지·한의원·고용대행·풍수업 등은 신청 불가.
+    source_url: https://www.mom.gov.sg/passes-and-permits/entrepass/eligibility
+  - code: other
+    reason: '자격 기준 5개 중 1개 이상: 단일 라운드 S$100,000 이상 투자 유치 / 정부 인정·국제적 액셀러레이터 지원 / 기술기업
+      창업·매각 / 등록 IP 보유 / 싱가포르 내 연구협력.'
+    source_url: https://www.mom.gov.sg/passes-and-permits/entrepass/eligibility
+  visa_requirements:
+  - visa_or_status: EntrePass (Singapore)
+    requirement: ACRA 등록 Pte. Ltd. 지분 30% 이상 보유 + (S$100,000 이상 투자 유치 / 액셀러레이터 지원
+      / 기술기업 창업·매각 / 등록 IP / 연구협력) 중 1개 이상 충족. 회사 설립 12개월 초과 시 갱신 기준으로 심사.
+    reason: MOM EntrePass 자격 기준
+    source_url: https://www.mom.gov.sg/passes-and-permits/entrepass/eligibility
+critical_caveats:
+- '정부 수수료: 신청 S$105, 발급 S$225, 복수왕래비자 S$30(해당 시) — 무료가 아닌 유료 비자 절차.'
+- 처리 기간 약 6주. 첫 갱신 최대 1년, 이후 최대 2년이며 갱신 시 총사업지출(TBS)·현지 고용(LWF) 기준 충족 필요.
+- ACRA 사업 등록과 업종별 라이선스는 별도 승인 사항.
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://www.mom.gov.sg/passes-and-permits/entrepass/apply-for-a-pass
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://www.mom.gov.sg/passes-and-permits/entrepass/eligibility
+  kind: official_page
+  title: MOM — Eligibility for EntrePass
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.mom.gov.sg/passes-and-permits/entrepass/apply-for-a-pass
+  kind: official_page
+  title: MOM — Apply for an EntrePass
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.mom.gov.sg/passes-and-permits/entrepass/renew-a-pass
+  kind: official_page
+  title: MOM — Renew an EntrePass
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

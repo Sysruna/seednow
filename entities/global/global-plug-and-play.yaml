@@ -1,0 +1,73 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-plug-and-play
+revision_digest: sha256:be0d4f7ac3e9443b2b00ece5b13c9eb26d89055ece25fb1dd6c753cbad8b3ab9
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality:
+- any
+status: rolling
+audience_role: founder_company
+title: Plug and Play Tech Center (글로벌 오픈이노베이션 액셀러레이터)
+official_notice_no: null
+governing_agency: Plug and Play Tech Center
+executing_agency: Plug and Play
+funding_nature: accelerator_program
+repayable: false
+equity_required: false
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 상시 접수 (버티컬·지역별 프로그램 상이)
+  deadline_tz: America/Los_Angeles
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 스타트업 참여 무료·무지분·수수료 없음. 550+ 대기업·VC·정부·대학 파트너와 파일럿·PoC·전략적 투자·인수를 연결. 25+
+    산업 버티컬 액셀러레이터 운영, PnP VC는 별도로 Pre-Seed~Series A에 $50K-$250K 투자.
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  - early_3y
+  - growth_7y
+  regions:
+  - 전 세계
+  - 미국 (실리콘밸리)
+  domains:
+  - 전 분야
+  - AI
+  - 핀테크
+  - 헬스케어
+  - 모빌리티
+  - 딥테크
+  disqualifiers: []
+  visa_requirements: []
+critical_caveats:
+- 참여 자체는 무료·무지분이지만, 투자는 PnP VC의 별도 심사·결정.
+- 스타트업 등록 후 Ventures 팀 검토를 거쳐 초대 전용 플랫폼(Playbook)에 초대됨.
+- 코호트·Selection Day 일정은 버티컬·지역별로 다름.
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://www.plugandplaytechcenter.com/innovation-services/startups
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://www.plugandplaytechcenter.com/about-us/faq
+  kind: official_page
+  title: Plug and Play FAQ
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.plugandplaytechcenter.com/about-us/meet-pnp/innovation-accelerator-programs
+  kind: official_page
+  title: Plug and Play Innovation Accelerator Programs
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.plugandplaytechcenter.com/innovation-services/startups
+  kind: official_page
+  title: Plug and Play for Startups
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

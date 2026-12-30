@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from seednow.adapters import l1_bizinfo, l1_gov24, l1_kstartup, l5_yaml
+from seednow.adapters import l1_bizinfo, l1_eu_funding, l1_gov24, l1_grantsgov, l1_kstartup, l5_yaml
 from seednow.compliance import pii_violations
 from seednow.schema import validate_record
 
@@ -192,10 +192,10 @@ def test_gov24_parse_masks_phone_and_pii():
 def test_l5_yaml_load_and_preflight(root, tmp_path):
     records, errors = l5_yaml.load_entities(root / "entities", now=NOW)
     assert errors == []
-    assert len(records) == 10
+    assert len(records) == 18
     report = l5_yaml.preflight(root / "entities", now=NOW, max_age_days=7)
     assert report["ok"] is True
-    assert report["files"] == 10
+    assert report["files"] == 18
 
     # age check fails when 'now' is far in the future
     later = datetime(2027, 3, 1, tzinfo=timezone.utc)
@@ -260,3 +260,260 @@ def test_kstartup_real_v02_snake_case_payload():
     assert any(c.startswith("업력 조건:") for c in r["critical_caveats"])
     assert "age_or_stage_mismatch" not in {d["code"] for d in r["eligibility"]["disqualifiers"]}
     assert r["compliance"]["apply_url"].startswith("https://www.k-startup.go.kr/")
+
+
+# ---------------------------------------------------------------------------
+# Global keyless adapters — U.S. Grants.gov & EU Funding & Tenders (SEDIA)
+# ---------------------------------------------------------------------------
+
+
+def test_grantsgov_select_parse_and_deadline_mapping():
+    hits = [
+        {
+            "id": "364206",
+            "number": "EDA-B2S-2027",
+            "title": "FY 2027 Build to Scale Notice of Funding Opportunity",
+            "agency": "Economic Development Administration",
+            "openDate": "11/20/2026",
+            "closeDate": "02/26/2027",
+            "oppStatus": "posted",
+        },
+        {
+            "id": "1",
+            "number": "OLD-1",
+            "title": "2026 Startup Grant (expired)",
+            "agency": "Test Agency",
+            "openDate": "01/01/2026",
+            "closeDate": "01/02/2026",
+            "oppStatus": "posted",
+        },
+        {
+            "id": "2",
+            "number": "APEX-1",
+            "title": "APEX Accelerator-Option Period for Existing Award Recipients",
+            "agency": "Test Agency",
+            "openDate": "12/01/2026",
+            "closeDate": "07/12/2027",
+            "oppStatus": "posted",
+        },
+        {
+            "id": "3",
+            "number": "CLIN-1",
+            "title": "Cancer Prevention Clinical Trials Planning Grant",
+            "agency": "Test Agency",
+            "openDate": "12/01/2026",
+            "closeDate": "10/25/2027",
+            "oppStatus": "posted",
+        },
+    ]
+    selected = l1_grantsgov.select_hits(hits, now=NOW)
+    assert [h["id"] for h in selected] == ["364206"]
+
+    detail = {
+        "synopsis": {
+            "synopsisDesc": "<p>Build to Scale strengthens innovation-driven industry. <b>HTML</b> tag test.</p>",
+            "awardCeiling": "7000000",
+            "responseDateDesc": "The application deadline is 4:59pm Eastern Time on February 26, 2027.",
+            "applicantTypes": "[{'id': '12', 'description': 'Nonprofits having a 501(c)(3) status'}, {'id': '04', 'description': 'Special district governments'}]",
+            "costSharing": "True",
+        }
+    }
+    rec = l1_grantsgov.parse_opportunity(selected[0], detail, now=NOW)
+    assert rec is not None
+    assert validate_record(rec) == []
+    assert rec["canonical_id"] == "us-grantsgov-eda-b2s-2027"
+    assert rec["country_scope"] == "US"
+    assert rec["target_nationality"] == ["foreign_entity"]
+    assert rec["official_notice_no"] == "EDA-B2S-2027"
+    assert rec["compliance"]["apply_url"] == "https://www.grants.gov/search-results-detail/364206"
+    assert rec["schedule"]["deadline_at_utc"] == "2027-02-26T21:59:00Z"
+    assert rec["schedule"]["open_at_utc"] == "2026-11-20T05:00:00Z"
+    assert rec["schedule"]["deadline_tz"] == "America/New_York"
+    assert "HTML tag test" in rec["support_terms"]["summary"]
+    assert "<p>" not in rec["support_terms"]["summary"]
+    codes = {d["code"] for d in rec["eligibility"]["disqualifiers"]}
+    assert "missing_local_entity" in codes
+    assert "other" in codes  # applicant types exclude small business / for-profit
+
+
+def test_grantsgov_fetch_complete_and_offline_post_unavailable():
+    search_payload = {
+        "errorcode": 0,
+        "data": {
+            "oppHits": [
+                {
+                    "id": "364255",
+                    "number": "26-510",
+                    "title": "Small Business Innovation Research / Small Business Technology Transfer Phase I",
+                    "agency": "U.S. National Science Foundation",
+                    "openDate": "11/12/2026",
+                    "closeDate": "03/04/2027",
+                    "oppStatus": "posted",
+                }
+            ]
+        },
+    }
+    detail_payload = {
+        "errorcode": 0,
+        "data": {
+            "synopsis": {
+                "synopsisDesc": "SBIR/STTR funding for US small businesses.",
+                "responseDateDesc": None,
+                "awardCeiling": "none",
+                "applicantTypes": "[{'id': '23', 'description': 'Small businesses'}]",
+            }
+        },
+    }
+    calls = []
+
+    def fake_post(url, body="", timeout=20, content_type="application/json"):
+        calls.append((url, body))
+        if url == l1_grantsgov.SEARCH_URL:
+            return 200, json.dumps(search_payload)
+        if url == l1_grantsgov.DETAIL_URL:
+            assert '"opportunityId":364255' in body
+            return 200, json.dumps(detail_payload)
+        raise AssertionError(url)
+
+    res = l1_grantsgov.fetch(now=NOW, post=fake_post)
+    assert res.coverage_status == "complete"
+    assert len(res.records) == 1
+    rec = res.records[0]
+    assert rec["canonical_id"] == "us-grantsgov-26-510"
+    # no clock time in responseDateDesc -> 17:00 US Eastern (EST = UTC-5)
+    assert rec["schedule"]["deadline_at_utc"] == "2027-03-04T22:00:00Z"
+    assert validate_record(rec) == []
+    assert len(calls) == len(l1_grantsgov.KEYWORDS) + 1
+    assert all(c[0] in (l1_grantsgov.SEARCH_URL, l1_grantsgov.DETAIL_URL) for c in calls)
+
+    # A plain GET-only custom fetcher never triggers network: POST adapter fails closed.
+    offline = l1_grantsgov.fetch(now=NOW, fetcher=lambda url, timeout=20: (500, ""))
+    assert offline.coverage_status == "failed"
+    assert offline.records == []
+    assert "post_unavailable" in offline.message
+
+
+def _eu_meta(identifier, title, deadline, *, call=None, programme="43108390", actions="HORIZON Grant", extra=None):
+    meta = {
+        "identifier": [identifier],
+        "title": [title],
+        "callIdentifier": [call or identifier],
+        "frameworkProgramme": [programme],
+        "status": ["31094502"],
+        "deadlineDate": [deadline],
+        "startDate": ["2026-10-01T00:00:00.000+0000"],
+        "typesOfAction": [actions],
+        "callTitle": ["Test Call"],
+        "descriptionByte": ["<p>Call for <b>startups</b> &amp; SMEs.</p>"],
+        "budgetOverview": [
+            json.dumps(
+                {
+                    "budgetTopicActionMap": {
+                        "1": [
+                            {
+                                "action": f"{identifier} - {actions}",
+                                "maxContribution": 2500000,
+                                "expectedGrants": 8,
+                            }
+                        ]
+                    }
+                }
+            )
+        ],
+        "esST_URL": [f"https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/{identifier}"],
+        "crossCuttingPriorities": ["AI"],
+        "keywords": ["Start-up companies"],
+    }
+    if extra:
+        meta.update(extra)
+    return meta
+
+
+def test_eu_funding_parse_filters_stale_and_maps_deadline_budget():
+    payload = {
+        "totalResults": 4,
+        "results": [
+            {
+                "metadata": _eu_meta(
+                    "HORIZON-EIC-2027-TEST",
+                    "EIC Accelerator Test Call",
+                    "2027-02-02T00:00:00.000+0000",
+                )
+            },
+            {
+                # portal leaves legacy topics flagged open with past deadlines -> must be excluded
+                "metadata": _eu_meta("HORIZON-OLD-2021", "Old Open Topic", "2021-09-22T17:00:00.000+0000")
+            },
+            {
+                # other programme (Erasmus) -> excluded
+                "metadata": _eu_meta(
+                    "ERASMUS-SPORT-2027-X",
+                    "Sport Event",
+                    "2027-03-01T00:00:00.000+0000",
+                    programme="43353764",
+                )
+            },
+            {"metadata": {"title": ["No identifier"]}},
+        ],
+    }
+    recs = l1_eu_funding.parse_eu_payload(payload, now=NOW)
+    assert len(recs) == 1
+    rec = recs[0]
+    assert validate_record(rec) == []
+    assert rec["canonical_id"] == "eu-funding-horizon-eic-2027-test"
+    assert rec["country_scope"] == "MULTI"
+    assert rec["funding_nature"] == "grant"
+    assert rec["equity_required"] is False
+    # date-only deadline (00:00 UTC) -> 17:00 Brussels (CET = UTC+1) = 16:00Z
+    assert rec["schedule"]["deadline_at_utc"] == "2027-02-02T16:00:00Z"
+    assert rec["governing_agency"] == "European Commission · Horizon Europe"
+    assert rec["support_terms"]["max_amount_currency"] == "EUR"
+    assert "2,500,000" in " ".join(rec["critical_caveats"])
+    assert rec["compliance"]["apply_url"].startswith(
+        "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/HORIZON-EIC-2027-TEST"
+    )
+    assert "AI" in rec["eligibility"]["domains"]
+    assert "missing_local_entity" in {d["code"] for d in rec["eligibility"]["disqualifiers"]}
+
+
+def test_eu_funding_equity_call_and_fetch_multipart():
+    payload = {
+        "totalResults": 1,
+        "results": [
+            {
+                "metadata": _eu_meta(
+                    "HORIZON-EIC-2027-STEP-EQU",
+                    "EIC STEP Scale Up",
+                    "2027-05-01T00:00:00.000+0000",
+                    actions="HORIZON-EIC-EQU HORIZON EIC Equity Only",
+                )
+            }
+        ],
+    }
+    seen = {}
+
+    def fake_post(url, body="", timeout=20, content_type="application/json"):
+        seen["url"] = url
+        seen["body"] = body
+        seen["content_type"] = content_type
+        return 200, json.dumps(payload)
+
+    res = l1_eu_funding.fetch(now=NOW, post=fake_post)
+    assert res.coverage_status == "complete"
+    assert len(res.records) == 1
+    rec = res.records[0]
+    assert rec["funding_nature"] == "equity_investment"
+    assert rec["equity_required"] is True
+    assert validate_record(rec) == []
+
+    assert "apiKey=SEDIA" in seen["url"]
+    assert "pageNumber=1" in seen["url"]
+    assert seen["content_type"].startswith("multipart/form-data; boundary=")
+    assert 'name="query"' in seen["body"]
+    assert "31094502" in seen["body"]  # Open for submission
+    assert "deadlineDate" in seen["body"]
+    assert '"languages"' in seen["body"]
+
+    offline = l1_eu_funding.fetch(now=NOW, fetcher=lambda url, timeout=20: (500, ""))
+    assert offline.coverage_status == "failed"
+    assert "post_unavailable" in offline.message

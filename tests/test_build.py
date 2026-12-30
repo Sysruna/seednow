@@ -29,14 +29,14 @@ def test_build_outputs_and_counts(built_dist):
     manifest = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["schema_version"] == "kr-startup-grants/v1"
     assert manifest["license"] == {"code": "Apache-2.0", "data": "CC-BY-4.0"}
-    assert manifest["counts"]["active_founders"] == 10
+    assert manifest["counts"]["active_founders"] == 17
     assert manifest["counts"]["active_operators"] == 0
-    assert manifest["counts"]["upcoming"] == 0
+    assert manifest["counts"]["upcoming"] == 1
     assert manifest["counts"]["tombstones"] == 3
     assert manifest["counts"]["quarantined_stale"] == 0
 
     active = builder.read_jsonl(d / "active_founders.jsonl")
-    assert len(active) == 10
+    assert len(active) == 17
     for r in active:
         assert validate_record(r) == [], r["canonical_id"]
         assert r["status"] in ("open", "closing_soon", "rolling")
@@ -82,7 +82,7 @@ def test_rss_and_ical(built_dist):
     rss_text = (built_dist / "feeds" / "active.xml").read_text(encoding="utf-8")
     root = ET.fromstring(rss_text)
     items = root.findall("./channel/item")
-    assert len(items) == 10
+    assert len(items) == 17
     titles = [i.findtext("title") for i in items]
     assert any("NVIDIA" in (t or "") for t in titles)
 
@@ -130,9 +130,9 @@ def test_build_with_upcoming_and_operator_extra_records(tmp_path, sample_record)
 
     out = tmp_path / "dist"
     manifest = builder.build("entities", out, now=NOW, extra_records=[up, op])
-    assert manifest["counts"]["upcoming"] == 1
+    assert manifest["counts"]["upcoming"] == 2
     assert manifest["counts"]["active_operators"] == 1
-    assert manifest["counts"]["active_founders"] == 10
+    assert manifest["counts"]["active_founders"] == 17
     upcoming = builder.read_jsonl(out / "upcoming_watchlist.jsonl")
     assert upcoming[0]["canonical_id"] == "test-upcoming-2027"
     assert (out / "active_operators.jsonl").read_text(encoding="utf-8").count("test-operator-notice") == 1

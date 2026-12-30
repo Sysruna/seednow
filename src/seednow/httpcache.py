@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from .adapters.base import default_request
+from .adapters.base import default_post_request, default_request
 
 DEFAULT_CACHE_DIR = ".cache/http"
 DEFAULT_TTL_LIST_S = 6 * 60 * 60
@@ -85,7 +85,16 @@ def cache_key(url: str) -> str:
 def classify(url: str) -> str:
     """'detail' for per-item detail endpoints, 'list' for everything else."""
     path = urlsplit(url).path.lower()
-    return "detail" if "detail" in path else "list"
+    return "detail" if ("detail" in path or "fetchopportunity" in path) else "list"
+
+
+def cache_key_post(url: str, body: str = "") -> str:
+    """Cache identity for a POST request: sanitized URL plus a sha256 of the
+    request body (never the raw body), so different query bodies on the same
+    endpoint get separate entries."""
+    safe = sanitize_url(url)
+    body_hash = hashlib.sha256((body or "").encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"POST\n{safe}\n{body_hash}".encode("utf-8")).hexdigest()
 
 
 def _env_int(name: str, default: int) -> int:
@@ -104,10 +113,15 @@ def _env_flag(name: str) -> bool:
 
 
 Transport = Callable[[str, int, dict[str, str] | None], tuple[int, str, dict[str, str]]]
+PostTransport = Callable[[str, int, dict[str, str] | None, str, str], tuple[int, str, dict[str, str]]]
 
 
 class CachedFetcher:
-    """Callable with the adapter fetcher signature ``(url, timeout) -> (status, body)``."""
+    """Callable with the adapter fetcher signature ``(url, timeout) -> (status, body)``.
+
+    ``.post(url, body, timeout, content_type) -> (status, body)`` covers the
+    keyless POST-only global APIs with the same TTL/revalidation policy.
+    """
 
     def __init__(
         self,
@@ -116,6 +130,7 @@ class CachedFetcher:
         ttl_list: int = DEFAULT_TTL_LIST_S,
         ttl_detail: int = DEFAULT_TTL_DETAIL_S,
         transport: Transport | None = None,
+        post_transport: PostTransport | None = None,
         clock: Callable[[], float] = time.time,
         enabled: bool = True,
     ) -> None:
@@ -123,6 +138,7 @@ class CachedFetcher:
         self.ttl_list = int(ttl_list)
         self.ttl_detail = int(ttl_detail)
         self.transport: Transport = transport or default_request
+        self.post_transport: PostTransport = post_transport or default_post_request
         self.clock = clock
         self.enabled = enabled
         self.stats: dict[str, int | bool] = {
@@ -196,13 +212,48 @@ class CachedFetcher:
             return 0, "", {}
         return int(status), body or "", resp_headers or {}
 
+    def _call_post_transport(
+        self,
+        url: str,
+        timeout: int,
+        headers: dict[str, str] | None,
+        body: str,
+        content_type: str,
+    ) -> tuple[int, str, dict[str, str]]:
+        self.stats["network_calls"] = int(self.stats["network_calls"]) + 1
+        try:
+            status, text, resp_headers = self.post_transport(url, timeout, headers, body, content_type)
+        except Exception:
+            return 0, "", {}
+        return int(status), text or "", resp_headers or {}
+
     def __call__(self, url: str, timeout: int = 20) -> tuple[int, str]:
+        return self._request("GET", url, timeout)
+
+    def post(
+        self, url: str, body: str = "", timeout: int = 20, content_type: str = "application/json"
+    ) -> tuple[int, str]:
+        return self._request("POST", url, timeout, body=body, content_type=content_type)
+
+    def _request(
+        self,
+        method: str,
+        url: str,
+        timeout: int,
+        *,
+        body: str = "",
+        content_type: str = "application/json",
+    ) -> tuple[int, str]:
+        is_post = method == "POST"
         if not self.enabled:
-            status, body, _ = self._call_transport(url, timeout, None)
-            return status, body
+            if is_post:
+                status, text, _ = self._call_post_transport(url, timeout, None, body, content_type)
+                return status, text
+            status, text, _ = self._call_transport(url, timeout, None)
+            return status, text
 
         safe_url = sanitize_url(url)
-        key = cache_key(safe_url)
+        key = cache_key_post(safe_url, body) if is_post else cache_key(safe_url)
         kind = classify(safe_url)
         ttl = self.ttl_detail if kind == "detail" else self.ttl_list
         now = self.clock()
@@ -221,7 +272,12 @@ class CachedFetcher:
             if entry.get("last_modified"):
                 headers["If-Modified-Since"] = str(entry["last_modified"])
 
-        status, body, resp_headers = self._call_transport(url, timeout, headers or None)
+        if is_post:
+            status, resp_body, resp_headers = self._call_post_transport(
+                url, timeout, headers or None, body, content_type
+            )
+        else:
+            status, resp_body, resp_headers = self._call_transport(url, timeout, headers or None)
 
         if status == 304 and entry is not None:
             self.stats["revalidated"] = int(self.stats["revalidated"]) + 1
@@ -233,21 +289,24 @@ class CachedFetcher:
             self._save(key, entry)
             return 200, entry["body"]
 
-        if status == 200 and body:
+        if status == 200 and resp_body:
             self.stats["misses"] = int(self.stats["misses"]) + 1
             fresh = {
                 "version": ENTRY_VERSION,
                 "key": key,
                 "url": safe_url,
+                "method": method,
                 "kind": kind,
                 "status": 200,
                 "etag": resp_headers.get("etag"),
                 "last_modified": resp_headers.get("last_modified"),
                 "fetched_at": now,
-                "body": body,
+                "body": resp_body,
             }
+            if is_post:
+                fresh["body_sha256"] = hashlib.sha256((body or "").encode("utf-8")).hexdigest()
             self._save(key, fresh)
-            return 200, body
+            return 200, resp_body
 
         self.stats["errors"] = int(self.stats["errors"]) + 1
-        return status, body
+        return status, resp_body

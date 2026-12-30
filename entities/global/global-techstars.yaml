@@ -1,0 +1,75 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-techstars
+revision_digest: sha256:86a2afc6689b1d95327d6be82dd4c8ff64f7af4251deaca2c8421798a53720fa
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality:
+- any
+status: rolling
+audience_role: founder_company
+title: Techstars Accelerator (테크스타스 액셀러레이터)
+official_notice_no: null
+governing_agency: Techstars
+executing_agency: Techstars
+funding_nature: accelerator_program
+repayable: false
+equity_required: true
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 프로그램별 기수 모집 (지원 사이클 보통 연 2회)
+  deadline_tz: America/Los_Angeles
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 13주 멘토링 액셀러레이터. 합격 시 $220K 투자($200K 무상한 MFN SAFE + $20K에 보통주 5%; 아시아태평양
+    프로그램은 $120K)와 $1M+ 클라우드·$250K+ AI/API 크레딧. 참가비 없음.
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  - early_3y
+  regions:
+  - 전 세계
+  domains:
+  - 전 분야
+  - 딥테크
+  - AI
+  disqualifiers:
+  - code: visa_status_mismatch
+    reason: 프로그램 기간 동안 프로그램 국가에 합법적으로 체류할 수 있어야 하며, 미국 벤처 투자를 받을 수 있는 법인 구조가 필요함(공식
+      FAQ).
+    source_url: https://www.techstars.com/faq
+  - code: age_or_stage_mismatch
+    reason: 초기 단계 팀 대상이며 프로그램(도시·버티컬)별 모집 단계·요건이 다르므로 지원 전 확인 필요.
+    source_url: https://www.techstars.com/accelerators
+  visa_requirements: []
+critical_caveats:
+- 프로그램·도시·버티컬별 접수 일정이 다르며 지원 사이클은 보통 연 2회 열림(2026-11 FAQ 기준).
+- 대부분 대면 프로그램(일부 가상)이라 프로그램 도시에 상주해야 함.
+- '지분 조건: $220K 투자 = $200K 무상한(MFN) SAFE + $20K에 보통주 5% (아시아태평양은 총 $120K).'
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://www.techstars.com/accelerators
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://www.techstars.com/accelerators
+  kind: official_page
+  title: Techstars Accelerators
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.techstars.com/faq
+  kind: official_page
+  title: Techstars FAQ (2026-11-11 업데이트)
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.techstars.com/capital
+  kind: official_page
+  title: Techstars Capital & Credits
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

@@ -1,0 +1,68 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-500-global
+revision_digest: sha256:66876ac30a88e598e755188c5f98409b9589dbb4f66a4dc16a1cd5230eea559f
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality:
+- any
+status: rolling
+audience_role: founder_company
+title: 500 Global Flagship Accelerator (500 글로벌 액셀러레이터)
+official_notice_no: null
+governing_agency: 500 Global
+executing_agency: 500 Global Flagship Accelerator
+funding_nature: accelerator_program
+repayable: false
+equity_required: true
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 기수별 상시 접수 (현재 배치 2026-11-30 ~ 2027-04-09)
+  deadline_tz: America/Los_Angeles
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 샌프란시스코 4개월 대면 액셀러레이터. 합격 기업에 최초 최대 $50K 투자, 진행에 따라 최대 $1M 추가 가능. 참가 무료,
+    지분율·투자 도구는 공식 페이지 미공개.
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  regions:
+  - 미국 (샌프란시스코)
+  - 전 세계
+  domains:
+  - 전 분야
+  disqualifiers:
+  - code: other
+    reason: 미국(샌프란시스코) 4개월 대면 상주 필수 — 이미 미국에 있거나 6개월 내 미국 체류 계획이 필요함(공식 페이지).
+    source_url: https://500.co/founders/flagship
+  - code: other
+    reason: 지분율·투자 도구가 공식 페이지에 공개되지 않음 — 오퍼 수락 전 서면 확인 필요(2026-12 기준).
+    source_url: https://500.co/founders/flagship
+  visa_requirements: []
+critical_caveats:
+- '현재 배치: 2026-11-30 ~ 2027-04-09(다음 기수는 상시 접수 안내, 별도 마감일 미공개).'
+- 아이디어·예비창업~초기 단계 대상(사용자·매출·파일럿 없어도 지원 가능).
+- 합격이 투자를 보장하지 않으며, 참가비는 무료(FAQ).
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://500.co/founders/flagship
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://500.co/founders/flagship
+  kind: official_page
+  title: 500 Global Flagship Accelerator
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://500.co/accelerators
+  kind: official_page
+  title: 500 Global Accelerators
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

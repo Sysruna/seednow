@@ -61,12 +61,12 @@ def test_initialize_and_jsonrpc(built_dist):
 def test_search_filters_nationality_and_disqualifiers(built_dist):
     store = GrantStore(built_dist)
     all_active = search_active_grants(store)
-    assert len(all_active) == 10
+    assert len(all_active) == 17
 
     # Naver D2SF targets kr_entity/foreign_entity only -> excluded for foreign_national & kr_citizen
     foreign = search_active_grants(store, nationality="foreign_national")
     assert "kr-naver-d2sf" not in {r["canonical_id"] for r in foreign}
-    assert len(foreign) == 9
+    assert len(foreign) == 16
     citizens = search_active_grants(store, nationality="kr_citizen")
     assert "kr-naver-d2sf" not in {r["canonical_id"] for r in citizens}
     foreign_entity = search_active_grants(store, nationality="foreign_entity")
@@ -77,12 +77,13 @@ def test_search_filters_nationality_and_disqualifiers(built_dist):
     # tax delinquency filter drops the special-visa seed (which lists tax_delinquency)
     clean = search_active_grants(store, exclude_disqualifiers=["tax_delinquency"])
     assert "kr-startup-korea-special-visa-d8-4-s" not in {r["canonical_id"] for r in clean}
-    assert len(clean) == 9
+    assert len(clean) == 16
 
     visa = search_active_grants(store, funding_nature="visa_program")
     assert {r["canonical_id"] for r in visa} == {
         "jp-startup-visa-30m-yen",
         "kr-startup-korea-special-visa-d8-4-s",
+        "global-singapore-entrepass",
     }
     closing = search_active_grants(store, max_days_left=60)
     assert [r["canonical_id"] for r in closing] == ["global-yc-spring-2027"]

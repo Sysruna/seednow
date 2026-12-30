@@ -1,0 +1,75 @@
+schema_version: kr-startup-grants/v1
+canonical_id: global-entrepreneur-first
+revision_digest: sha256:54229d301ab215cdc7a033c8bb427b67093288d546e0ade946dc33cde2a61963
+layer: L5_GLOBAL_MANUAL
+country_scope: GLOBAL
+target_nationality:
+- any
+status: rolling
+audience_role: founder_company
+title: Entrepreneur First (EF) — 창업가 발굴·공동창업 매칭 프로그램
+official_notice_no: null
+governing_agency: Entrepreneur First (EF)
+executing_agency: Entrepreneur First
+funding_nature: accelerator_program
+repayable: false
+equity_required: true
+schedule:
+  open_at_utc: null
+  deadline_at_utc: null
+  deadline_raw: 허브별 상시 롤링 심사 (런던·미국·방갈로르)
+  deadline_tz: Europe/London
+  is_rolling: true
+  early_close_risk: false
+support_terms:
+  max_amount_krw: null
+  max_amount_currency: USD
+  self_funding_ratio_pct: null
+  summary: 개인(예비 창업자) 대상 Talent Investor. 런던 12주 FORM + 샌프란시스코 12주 LAUNCH. £6,000
+    무지분 Talent Investment 지급, Investment Committee 통과 팀에 최대 $250,000 투자($125K post-money
+    SAFE·8% + 선택 $125K MFN SAFE). Azure $350K 등 $600K+ 크레딧.
+eligibility:
+  founder_stages:
+  - pre_seed
+  - seed
+  regions:
+  - 영국 (런던)
+  - 미국 (샌프란시스코)
+  - 인도 (방갈로르)
+  - 전 세계
+  domains:
+  - 전 분야
+  disqualifiers:
+  - code: age_or_stage_mismatch
+    reason: 처음부터 함께 창업할 개인(공동창업자 매칭) 대상 — 이미 투자를 받은 팀은 소액 투자·그랜트 수준만 지원 가능(FAQ).
+    source_url: https://www.joinef.com/faqs/
+  - code: visa_status_mismatch
+    reason: EF는 비자 취득을 대행하지 않으며(신청 지원 일부 가능), 프로그램은 풀타임·현지 상주 방식.
+    source_url: https://apply.joinef.com/
+  visa_requirements: []
+critical_caveats:
+- 허브(런던·미국·방갈로르)별 프로그램 일정·투자 조건이 다르며 상시 롤링 심사.
+- '런던 프로그램: £6,000 Talent Investment(무지분) + Investment Committee 후속 투자.'
+- 미국 LAUNCH(샌프란시스코 12주)는 델라웨어 C-corp 설립 등 별도 조건이 있음.
+attachments_meta: []
+compliance:
+  license_kogl: UNSPECIFIED_FACT_ONLY
+  pii_stripped: true
+  verified_at_utc: '2026-12-30T00:00:00Z'
+  apply_url: https://apply.joinef.com/
+  authority_verified: true
+  robots_allowed: true
+sources:
+- url: https://www.joinef.com/faqs/
+  kind: official_page
+  title: Entrepreneur First FAQ
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://apply.joinef.com/
+  kind: official_page
+  title: Apply to Entrepreneur First
+  verified_at_utc: '2026-12-30T00:00:00Z'
+- url: https://www.joinef.com/
+  kind: official_page
+  title: Entrepreneur First
+  verified_at_utc: '2026-12-30T00:00:00Z'
+merged_sources: []

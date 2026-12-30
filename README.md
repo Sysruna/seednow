@@ -30,16 +30,16 @@
 
 | Layer | Scope | Strategy |
 | --- | --- | --- |
-| `L1_GOV_API` | Korea public APIs: K-Startup (`15125364`), Bizinfo (`bizinfoApi.do`), Gov24 (`15113968`) | Official API first + web fallback; keys live only in CI Secrets / host `.env` |
+| `L1_GOV_API` | Korea public APIs: K-Startup (`15125364`), Bizinfo (`bizinfoApi.do`), Gov24 (`15113968`) · Global keyless APIs: U.S. Grants.gov (`search2`/`fetchOpportunity`), EU Funding & Tenders Search API (`SEDIA`) | Official API first + web fallback; keys live only in CI Secrets / host `.env` (Grants.gov & EU SEDIA need no key) |
 | `L2_RD_AGENCY_PUBCORP` | Public R&D agencies (IRIS, SMETECH, NIPA, KOCCA) | Planned (Phase 2) |
 | `L3_REGIONAL_LOCAL` | Municipal & regional startup portals | Planned (Phase 2) |
 | `L4_PRIVATE_OPERATOR` | Korean private open-innovation & accelerators (`entities/kr-oi/`) | Curated YAML + change-detection Issues |
 | `L5_GLOBAL_MANUAL` | Global credits, accelerators & startup visas (`entities/global/`) | Canonical YAML + weekly automated validation |
 
 ### Seed Highlights (verified 2026-12-30)
-- **Global Credits**: NVIDIA Inception, AWS Activate, Cloudflare for Startups, Microsoft for Startups Founders Hub, Google for Startups Cloud Program
-- **Accelerators**: Y Combinator Spring 2027
-- **Startup Visas**: Japan Startup Visa (30M JPY rule & JLPT requirements structured), Startup Korea Special Visa (**D-8-4(S)** / **D-8-4** / **D-10-2** / OASIS)
+- **Global Credits**: NVIDIA Inception, AWS Activate, Cloudflare for Startups, Microsoft for Startups Founders Hub, Google for Startups Cloud Program, Notion for Startups
+- **Accelerators**: Y Combinator Spring 2027, Techstars, 500 Global Flagship, MassChallenge, Entrepreneur First, Plug and Play, K-Startup Grand Challenge 2027 (upcoming)
+- **Startup Visas**: Japan Startup Visa (30M JPY rule & JLPT requirements structured), Startup Korea Special Visa (**D-8-4(S)** / **D-8-4** / **D-10-2** / OASIS), Singapore EntrePass
 - **Korea Open Innovation**: NAVER D2SF, Antler Korea
 - **Permanent Tombstones**: Discontinued programs (e.g., Canada Start-Up Visa halted 2026-06-30) blocked from community re-submission
 
