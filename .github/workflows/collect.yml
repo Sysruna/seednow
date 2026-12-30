@@ -31,7 +31,7 @@ jobs:
       # no secret or API key ever enters the cache key or the cache files
       # (seednow.httpcache hashes serviceKey/crtfcKey out of URLs).
       - name: Restore HTTP response cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/http
           key: seednow-http-cache-${{ runner.os }}-${{ hashFiles('src/seednow/httpcache.py', 'src/seednow/adapters/*.py') }}-${{ github.run_id }}
