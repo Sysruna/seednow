@@ -17,3 +17,7 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# HTTP response cache (secret query params are hashed/redacted before storage)
+.cache/
+

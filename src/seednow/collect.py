@@ -10,6 +10,7 @@ from typing import Any
 from . import build as builder
 from .adapters import l1_bizinfo, l1_gov24, l1_kstartup, l5_yaml
 from .adapters.base import AdapterResult, default_fetcher
+from .httpcache import CachedFetcher
 from .lifecycle import LifecycleEngine, apply_retention, load_tombstones
 from .util import to_utc_iso
 
@@ -45,10 +46,19 @@ def collect(
     engine = LifecycleEngine(tombstones=registry)
 
     results: list[AdapterResult] = []
+    cache: CachedFetcher | None = None
+    active_fetcher = fetcher
+    if run_api and fetcher is default_fetcher:
+        # Real network path only: a custom fetcher (tests, custom transports) is
+        # used as-is so offline tests never read or write the disk cache.
+        candidate = CachedFetcher.from_env()
+        if candidate.enabled:
+            cache = candidate
+            active_fetcher = candidate
     if run_api:
         for mod in (l1_kstartup, l1_bizinfo, l1_gov24):
             try:
-                results.append(mod.fetch(now=now, fetcher=fetcher))
+                results.append(mod.fetch(now=now, fetcher=active_fetcher))
             except Exception as e:  # fail-closed: an adapter crash is a failed sweep
                 results.append(
                     AdapterResult(mod.ADAPTER, getattr(mod, "LAYER", ""), "failed", [], f"exception: {type(e).__name__}")
@@ -91,6 +101,7 @@ def collect(
         "generated_at_utc": to_utc_iso(now) if now else manifest.get("generated_at_utc"),
         "effective_coverage": effective,
         "adapters": [r.summary() for r in results] + [yaml_result.summary()],
+        "http_cache": dict(cache.stats) if cache is not None else {"enabled": False},
         "retention": {
             "kept_unseen": retention.kept_unseen if retention else [],
             "dropped": retention.dropped if retention else [],

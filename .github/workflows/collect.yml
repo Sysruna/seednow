@@ -26,6 +26,18 @@ jobs:
       - name: Install package (editable + dev for smoke tests)
         run: python -m pip install -e ".[dev]"
 
+      # Reuse cached API responses between runs (TTL: list 6h / detail 24h).
+      # The key is derived from the runner OS, source hash and run id only -
+      # no secret or API key ever enters the cache key or the cache files
+      # (seednow.httpcache hashes serviceKey/crtfcKey out of URLs).
+      - name: Restore HTTP response cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/http
+          key: seednow-http-cache-${{ runner.os }}-${{ hashFiles('src/seednow/httpcache.py', 'src/seednow/adapters/*.py') }}-${{ github.run_id }}
+          restore-keys: |
+            seednow-http-cache-${{ runner.os }}-${{ hashFiles('src/seednow/httpcache.py', 'src/seednow/adapters/*.py') }}-
+
       - name: Validate curated YAML
         run: seednow validate --entities entities
 

@@ -168,6 +168,7 @@ docker compose -f docker-compose.example.yml up -d
 - 이미지 빌드 시 `seednow build`로 정적 산출물을 만들고 `seednow serve`(Python 표준 라이브러리 HTTP 서버)로 서빙합니다.
 - 엔드포인트: `/health`, `/v1/active.json`, `/v1/feeds/active.xml`, `/v1/feeds/deadlines.ics`, `/`(상태·검색 뷰)
 - 외부 수집은 GitHub Actions(`collect.yml`, cron `17 */6 * * *`)가 수행하고 Releases(`data-latest`)로 배포합니다. `DATA_GO_KR_KEY`/`BIZINFO_API_KEY` Secrets가 없으면 YAML 시드 검증·빌드만 안전하게 실행됩니다.
+- **HTTP 응답 캐시**: 공공 API 호출 한도를 아끼기 위해 수집기가 응답을 `.cache/http/`에 캐시합니다(gitignore 대상, `collect.yml`의 `actions/cache@v4`로 실행 간 재사용). 캐시 키는 `serviceKey`/`crtfcKey`를 지운 URL의 `sha256` 해시라 API 키가 파일명·파일 내용·로그에 남지 않습니다. TTL 기본값은 목록 6시간·상세 24시간이며, 만료된 항목은 `If-None-Match`/`If-Modified-Since` 조건부 재검증(HTTP 304면 본문 재다운로드 없음)을 씁니다. `SEEDNOW_CACHE_TTL_LIST`, `SEEDNOW_CACHE_TTL_DETAIL`, `SEEDNOW_CACHE_DIR`로 조정하고 `SEEDNOW_CACHE_DISABLED=1`로 끕니다.
 
 ---
 

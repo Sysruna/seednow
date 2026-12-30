@@ -22,7 +22,7 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
 ]
 
-SKIP_DIRS = {".git", "dist", "__pycache__", ".pytest_cache", "node_modules", ".venv", "build", ".mypy_cache"}
+SKIP_DIRS = {".git", "dist", "__pycache__", ".pytest_cache", "node_modules", ".venv", "build", ".mypy_cache", ".cache"}
 TEXT_SUFFIXES = {
     ".md", ".txt", ".py", ".yml", ".yaml", ".json", ".jsonl", ".toml", ".cfg", ".ini",
     ".sh", ".xml", ".ics", ".html", ".css", ".js", ".example", ".gitignore", ".dockerignore",

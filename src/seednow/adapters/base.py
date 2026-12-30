@@ -37,28 +37,53 @@ class AdapterResult:
         }
 
 
-def default_fetcher(url: str, timeout: int = 20) -> tuple[int, str]:
-    """Plain urllib GET. Errors are reduced to a bare code — the URL (which can
-    carry a serviceKey) is never echoed back."""
+def _validator_headers(headers: Any) -> dict[str, str]:
+    """Keep only the conditional-request validators the HTTP cache can reuse."""
+    out: dict[str, str] = {}
     try:
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/json, text/xml, text/html;q=0.8, */*;q=0.5",
-            },
-        )
+        etag = headers.get("ETag") if headers is not None else None
+        last_modified = headers.get("Last-Modified") if headers is not None else None
+    except Exception:  # pragma: no cover - defensive
+        return out
+    if etag:
+        out["etag"] = str(etag)
+    if last_modified:
+        out["last_modified"] = str(last_modified)
+    return out
+
+
+def default_request(
+    url: str, timeout: int = 20, extra_headers: dict[str, str] | None = None
+) -> tuple[int, str, dict[str, str]]:
+    """Plain urllib GET that also returns ETag / Last-Modified validators.
+    Errors are reduced to a bare code — the URL (which can carry a serviceKey)
+    is never echoed back."""
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json, text/xml, text/html;q=0.8, */*;q=0.5",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    try:
+        req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
             raw = resp.read()
-            return resp.status, raw.decode("utf-8", errors="replace")
+            return resp.status, raw.decode("utf-8", errors="replace"), _validator_headers(resp.headers)
     except urllib.error.HTTPError as e:
         try:
             body = e.read().decode("utf-8", errors="replace")
         except Exception:  # pragma: no cover - defensive
             body = ""
-        return int(e.code), body
+        return int(e.code), body, _validator_headers(getattr(e, "headers", None))
     except Exception:
-        return 0, ""
+        return 0, "", {}
+
+
+def default_fetcher(url: str, timeout: int = 20) -> tuple[int, str]:
+    """Plain urllib GET. Errors are reduced to a bare code — the URL (which can
+    carry a serviceKey) is never echoed back."""
+    status, body, _ = default_request(url, timeout)
+    return status, body
 
 
 def parse_json(text: str) -> Any | None:
