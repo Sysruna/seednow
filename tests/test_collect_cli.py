@@ -31,7 +31,7 @@ def test_repo_has_zero_leak_findings(root):
 
 
 def test_collect_without_keys_preserves_existing_records(tmp_path, monkeypatch, sample_record):
-    for k in ("DATA_GO_KR_KEY", "BIZINFO_API_KEY"):
+    for k in ("DATA_GO_KR_KEY", "BIZINFO_API_KEY", "SAM_GOV_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     out = tmp_path / "dist"
     # first build baseline
@@ -56,7 +56,10 @@ def test_collect_without_keys_preserves_existing_records(tmp_path, monkeypatch, 
     assert "global-nvidia-inception" in ids
     report = json.loads((out / "collect_report.json").read_text(encoding="utf-8"))
     assert report["effective_coverage"] == "partial"
-    assert all(a["coverage_status"] in ("failed",) for a in report["adapters"][:-1])
+    by_adapter = {a["adapter"]: a for a in report["adapters"]}
+    # optional SAM.gov adapter is skipped (no key) and must not lower effective_coverage
+    assert by_adapter["l1_samgov"]["coverage_status"] == "skipped"
+    assert all(a["coverage_status"] in ("failed", "skipped") for a in report["adapters"][:-1])
 
 
 def test_cli_validate_preflight_build(root, tmp_path, capsys):

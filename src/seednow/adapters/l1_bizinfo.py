@@ -48,7 +48,9 @@ def _items(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [x for x in payload if isinstance(x, dict)]
     if isinstance(payload, dict):
-        for k in ("items", "data", "item", "list"):
+        # The live bizinfoApi.do JSON puts the rows under "jsonArray" (verified
+        # 2026-12-30); keep the other legacy wrapper names for compatibility.
+        for k in ("jsonArray", "items", "data", "item", "list"):
             v = payload.get(k)
             if isinstance(v, list):
                 return [x for x in v if isinstance(x, dict)]

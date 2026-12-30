@@ -21,7 +21,7 @@ Fetcher = Callable[[str, int], tuple[int, str]]
 class AdapterResult:
     adapter: str
     layer: str
-    coverage_status: str  # complete | partial | empty | failed
+    coverage_status: str  # complete | partial | empty | failed | skipped (optional adapter, no key)
     records: list[dict[str, Any]] = field(default_factory=list)
     message: str = ""
     attempts: list[str] = field(default_factory=list)

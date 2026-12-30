@@ -6,7 +6,7 @@ from pathlib import Path
 
 from seednow import collect as collector
 from seednow import httpcache
-from seednow.adapters import l1_bizinfo, l1_gov24, l1_grantsgov, l1_kstartup
+from seednow.adapters import l1_bizinfo, l1_gov24, l1_grantsgov, l1_kstartup, l1_samgov
 from seednow.httpcache import CachedFetcher, cache_key, cache_key_post, classify, sanitize_url
 
 NOW = datetime(2026, 12, 30, 0, 0, 0, tzinfo=timezone.utc)
@@ -202,6 +202,7 @@ def test_collect_uses_disk_cache_for_real_fetcher_only(tmp_path, monkeypatch, ro
     monkeypatch.setenv("SEEDNOW_CACHE_DIR", str(tmp_path / "http"))
     monkeypatch.setenv("DATA_GO_KR_KEY", "DATA_SECRET_COLLECT")
     monkeypatch.setenv("BIZINFO_API_KEY", "BIZ_SECRET_COLLECT")
+    monkeypatch.delenv("SAM_GOV_API_KEY", raising=False)  # optional adapter stays skipped
 
     calls = []
 
@@ -315,24 +316,26 @@ def test_collect_uses_disk_cache_for_real_fetcher_only(tmp_path, monkeypatch, ro
     collector.collect(root / "entities", out, now=NOW)
     first_calls = len(calls)
     assert first_calls == 3
-    assert len(post_calls) == 10  # 8 Grants.gov searches + 1 detail + 1 EU search
+    # 8 Grants.gov searches + 1 detail + 2 EU searches (grants type=1 + tenders type=0)
+    assert len(post_calls) == 11
     report1 = json.loads((out / "collect_report.json").read_text(encoding="utf-8"))
     assert report1["http_cache"]["enabled"] is True
-    assert report1["http_cache"]["misses"] == 13
+    assert report1["http_cache"]["misses"] == 14
     adapters1 = {a["adapter"]: a for a in report1["adapters"]}
     assert adapters1["l1_grantsgov"]["coverage_status"] == "complete"
     assert adapters1["l1_grantsgov"]["records"] == 1
     assert adapters1["l1_eu_funding"]["coverage_status"] == "complete"
     assert adapters1["l1_eu_funding"]["records"] == 1
-    assert all(a["coverage_status"] == "complete" for a in report1["adapters"][:-1])
+    assert adapters1["l1_samgov"]["coverage_status"] == "skipped"
+    assert all(a["coverage_status"] in ("complete", "skipped") for a in report1["adapters"][:-1])
 
     # Second run inside the TTL: zero upstream calls, same complete coverage.
     collector.collect(root / "entities", out, now=NOW)
     assert len(calls) == first_calls
-    assert len(post_calls) == 10
+    assert len(post_calls) == 11
     report2 = json.loads((out / "collect_report.json").read_text(encoding="utf-8"))
-    assert report2["http_cache"]["hits"] == 13
-    assert all(a["coverage_status"] == "complete" for a in report2["adapters"][:-1])
+    assert report2["http_cache"]["hits"] == 14
+    assert all(a["coverage_status"] in ("complete", "skipped") for a in report2["adapters"][:-1])
 
     # Nothing secret in cache file names or contents.
     for p in (tmp_path / "http").rglob("*"):
@@ -412,6 +415,62 @@ def test_post_cache_identity_body_and_no_secret_leak(tmp_path):
     # Grants.gov fetchOpportunity is a detail endpoint -> 24h TTL.
     assert classify(l1_grantsgov.DETAIL_URL) == "detail"
     assert classify(l1_grantsgov.SEARCH_URL) == "list"
+
+
+def test_samgov_url_redacts_api_key_and_uses_24h_ttl(tmp_path):
+    sam_a = l1_samgov.build_url("SAM_SECRET_A", "12/01/2026", "12/30/2026", limit=100)
+    sam_b = l1_samgov.build_url("SAM_SECRET_B", "12/01/2026", "12/30/2026", limit=100)
+    assert "SAM_SECRET_A" not in sanitize_url(sam_a)
+    assert "api_key=REDACTED" in sanitize_url(sam_a)
+    assert cache_key(sam_a) == cache_key(sam_b)
+    # 24h TTL: the personal SAM.gov key allows ~10 calls/day, so a 6-hourly
+    # collect run must serve the cached response instead of calling again.
+    assert classify(sam_a) == "detail"
+
+    body = json.dumps(
+        {
+            "totalRecords": 1,
+            "limit": 100,
+            "offset": 0,
+            "opportunitiesData": [
+                {
+                    "noticeId": "aa11bb22cc33dd44ee55ff6600112233",
+                    "title": "Commercial Off-The-Shelf Software License Renewal",
+                    "solicitationNumber": "W91-2027-009",
+                    "fullParentPathName": "DEPT OF DEFENSE.DEFENSE LOGISTICS AGENCY",
+                    "postedDate": "2026-12-20",
+                    "type": "Solicitation",
+                    "active": "Yes",
+                    "responseDeadLine": "2027-01-20T14:00:00-05:00",
+                    "typeOfSetAsideDescription": "No Set aside used",
+                    "naicsCode": "541512",
+                }
+            ],
+        }
+    )
+    clock = _Clock()
+    transport = _Transport(lambda url, headers: (200, body, {"ETag": 'W/"sam-1"'}))
+    cache = CachedFetcher(cache_dir=tmp_path, ttl_list=6 * 3600, ttl_detail=24 * 3600, transport=transport, clock=clock)
+
+    first = l1_samgov.fetch(now=NOW, fetcher=cache, key="SAM_SECRET_A", limit=100)
+    assert first.coverage_status == "complete"  # 1 fetched of totalRecords=1
+    assert len(first.records) == 1
+    assert len(transport.calls) == 1
+
+    # 6 hours later (next collect.yml run) -> served from disk cache, no new call
+    clock.advance(6 * 3600)
+    second = l1_samgov.fetch(now=NOW, fetcher=cache, key="SAM_SECRET_A", limit=100)
+    assert len(second.records) == 1
+    assert len(transport.calls) == 1
+
+    # past 24h -> revalidated over the network once
+    clock.advance(18 * 3600 + 1)
+    l1_samgov.fetch(now=NOW, fetcher=cache, key="SAM_SECRET_A", limit=100)
+    assert len(transport.calls) == 2
+
+    # the key never lands in any cache file
+    for p in tmp_path.rglob("*.json"):
+        assert "SAM_SECRET_A" not in p.read_text(encoding="utf-8")
 
 
 def test_repo_safety_guards_for_cache(root: Path):

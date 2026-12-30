@@ -83,8 +83,16 @@ def cache_key(url: str) -> str:
 
 
 def classify(url: str) -> str:
-    """'detail' for per-item detail endpoints, 'list' for everything else."""
-    path = urlsplit(url).path.lower()
+    """'detail' for per-item detail endpoints, 'list' for everything else.
+
+    SAM.gov's search endpoint also uses the long (24h) TTL: its personal API
+    key allows only ~10 requests/day, so a cached response must cover the
+    whole 6-hourly collect cycle without another call.
+    """
+    parts = urlsplit(url)
+    if parts.netloc.lower() == "api.sam.gov":
+        return "detail"
+    path = parts.path.lower()
     return "detail" if ("detail" in path or "fetchopportunity" in path) else "list"
 
 

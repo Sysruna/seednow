@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import build as builder
-from .adapters import l1_bizinfo, l1_eu_funding, l1_gov24, l1_grantsgov, l1_kstartup, l5_yaml
+from .adapters import l1_bizinfo, l1_eu_funding, l1_gov24, l1_grantsgov, l1_kstartup, l1_samgov, l5_yaml
 from .adapters.base import AdapterResult, default_fetcher
 from .httpcache import CachedFetcher
 from .lifecycle import LifecycleEngine, apply_retention, load_tombstones
@@ -36,8 +36,10 @@ def collect(
 ) -> dict[str, Any]:
     """Run collection with fail-closed retention and rebuild dist/.
 
-    Adapters that lack keys return coverage_status='failed' with a
-    'missing_key' message; that never deletes existing valid records.
+    Adapters that lack keys return coverage_status='failed' (or 'skipped' for
+    optional keyless-by-default adapters such as SAM.gov) with a 'missing_key'
+    message; neither deletes existing valid records, and 'skipped' adapters are
+    left out of effective_coverage so an optional source never lowers it.
     """
     out = Path(out_dir)
     entities_path = Path(entities_dir)
@@ -56,7 +58,7 @@ def collect(
             cache = candidate
             active_fetcher = candidate
     if run_api:
-        for mod in (l1_kstartup, l1_bizinfo, l1_gov24, l1_grantsgov, l1_eu_funding):
+        for mod in (l1_kstartup, l1_bizinfo, l1_gov24, l1_grantsgov, l1_eu_funding, l1_samgov):
             try:
                 results.append(mod.fetch(now=now, fetcher=active_fetcher))
             except Exception as e:  # fail-closed: an adapter crash is a failed sweep
@@ -70,8 +72,9 @@ def collect(
         if r.coverage_status in ("complete", "partial", "empty"):
             incoming.extend(r.records)
 
-    # effective coverage for the whole sweep
-    api_results = list(results)
+    # effective coverage for the whole sweep (optional adapters that reported
+    # 'skipped' neither help nor hurt coverage)
+    api_results = [r for r in results if r.coverage_status != "skipped"]
     if not api_results:
         effective = "partial"
     elif all(r.coverage_status == "complete" for r in api_results) and yaml_result.coverage_status == "complete":

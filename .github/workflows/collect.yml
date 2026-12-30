@@ -45,6 +45,9 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           BIZINFO_API_KEY: ${{ secrets.BIZINFO_API_KEY }}
+          # Optional SAM.gov public API key (free; ~10 calls/day) — adapter is
+          # skipped automatically when the secret is empty.
+          SAM_GOV_API_KEY: ${{ secrets.SAM_GOV_API_KEY }}
         run: seednow collect --entities entities --out dist
 
       - name: Smoke test build artifacts

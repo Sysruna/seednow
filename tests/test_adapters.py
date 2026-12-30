@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from seednow.adapters import l1_bizinfo, l1_eu_funding, l1_gov24, l1_grantsgov, l1_kstartup, l5_yaml
+from seednow.adapters import l1_bizinfo, l1_eu_funding, l1_gov24, l1_grantsgov, l1_kstartup, l1_samgov, l5_yaml
 from seednow.compliance import pii_violations
 from seednow.schema import validate_record
 
@@ -158,6 +158,34 @@ def test_bizinfo_parse_and_operator_routing():
     assert second["schedule"]["is_rolling"] is True
     assert validate_record(first) == [] and validate_record(second) == []
     assert "BIZKEY" not in json.dumps(res.summary(), ensure_ascii=False)
+
+
+def test_bizinfo_jsonArray_live_wrapper():
+    # Live bizinfoApi.do response shape (verified 2026-12-30): rows under jsonArray.
+    payload = {
+        "jsonArray": [
+            {
+                "pblancId": "PBLN_20261234",
+                "pblancNm": "2027년 AI 데이터 스타트업 지원사업",
+                "jrsdInsttNm": "중소벤처기업부",
+                "reqstBeginEndDe": "2026-12-29 ~ 2027-01-20",
+                "pblancUrl": "https://www.bizinfo.go.kr/web/100.do",
+                "hashtags": "#AI #데이터",
+            }
+        ]
+    }
+    recs = l1_bizinfo.parse_bizinfo_payload(payload, now=NOW)
+    assert len(recs) == 1
+    rec = recs[0]
+    assert validate_record(rec) == []
+    assert rec["canonical_id"] == "kr-bizinfo-pbln-20261234"
+    assert rec["title"] == "2027년 AI 데이터 스타트업 지원사업"
+    assert rec["schedule"]["deadline_at_utc"] == "2027-01-20T09:00:00Z"
+    res = l1_bizinfo.fetch(
+        now=NOW, fetcher=lambda u, t=20: (200, json.dumps(payload, ensure_ascii=False)), key="BIZKEY"
+    )
+    assert res.coverage_status == "complete"
+    assert len(res.records) == 1
 
 
 def test_gov24_parse_masks_phone_and_pii():
@@ -517,3 +545,336 @@ def test_eu_funding_equity_call_and_fetch_multipart():
     offline = l1_eu_funding.fetch(now=NOW, fetcher=lambda url, timeout=20: (500, ""))
     assert offline.coverage_status == "failed"
     assert "post_unavailable" in offline.message
+
+
+def _eu_tender_meta(
+    identifier,
+    title,
+    deadline,
+    *,
+    type_="0",
+    status="31094502",
+    call="BEREC/2026/OP/0007",
+    description="EU institutional procurement notice.",
+):
+    return {
+        "identifier": [identifier],
+        "title": [title],
+        "type": [type_],
+        "status": [status],
+        "deadlineDate": [deadline],
+        "startDate": ["2026-12-01T00:00:00.000+0000"],
+        "callIdentifier": [call],
+        "description": [description],
+        "url": [
+            "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/"
+            f"opportunities/tender-details/{identifier}"
+        ],
+    }
+
+
+def test_eu_tenders_parse_strict_filter_and_type2_rejected():
+    payload = {
+        "totalResults": 9,
+        "results": [
+            {
+                "metadata": _eu_tender_meta(
+                    "c79252d3-0d43-4232-9d01-cf01a445567d-CN",
+                    "ICT Services for MS SharePoint",
+                    "2027-02-08T10:00:00.000+0000",
+                    description="Development of SharePoint based applications; migration and integration.",
+                )
+            },
+            {
+                "metadata": _eu_tender_meta(
+                    "f34767af-9787-4707-b689-a676c221a837-CN",
+                    "Dynamic Purchasing System for Cloud Services (CLOUD III DPS)",
+                    "2028-01-21T10:00:00.000+0000",
+                    call="DIGIT/2023/DPS/0031",
+                    description="The procurement of Cloud Services in the field of multi-tenant IaaS/PaaS.",
+                )
+            },
+            {
+                # type=2 is EuropeAid external-action calls (development cooperation), not tenders -> reject
+                "metadata": _eu_tender_meta(
+                    "EuropeAid/188136/DD/ACT/MK",
+                    "MK 24 IPA OT 01 26 Digital Transformation of the Ministry of Sport - Sports Information System",
+                    "2027-02-05T22:59:00.000+0000",
+                    type_="2",
+                    call="188136",
+                )
+            },
+            {
+                # FAQ / guide document must never leak into the feed
+                "metadata": _eu_tender_meta(
+                    "faq-0001",
+                    "FAQ - How to submit a software tender",
+                    "2027-03-01T00:00:00.000+0000",
+                )
+            },
+            {
+                # stale legacy notice flagged open with a past deadline -> reject
+                "metadata": _eu_tender_meta(
+                    "old-0001",
+                    "Software Development Services (legacy)",
+                    "2026-01-20T23:30:59.000+0000",
+                )
+            },
+            {
+                # closed tender -> reject
+                "metadata": _eu_tender_meta(
+                    "closed-0001",
+                    "Data Management Services",
+                    "2027-04-01T00:00:00.000+0000",
+                    status="31094503",
+                )
+            },
+            {
+                # title keyword but off-topic (cleaning) -> reject
+                "metadata": _eu_tender_meta(
+                    "noise-0001",
+                    "Cleaning services for software offices",
+                    "2027-04-01T00:00:00.000+0000",
+                )
+            },
+            {
+                # no tech/startup subject -> reject
+                "metadata": _eu_tender_meta(
+                    "noise-0002",
+                    "SEC/260994 - Provision of services related to social and behavioural studies",
+                    "2027-04-01T00:00:00.000+0000",
+                )
+            },
+            {"metadata": {"title": ["No identifier"]}},
+        ],
+    }
+    recs = l1_eu_funding.parse_tender_payload(payload, now=NOW)
+    assert len(recs) == 2
+    rec = recs[0]
+    assert validate_record(rec) == []
+    assert rec["canonical_id"] == "eu-tender-c79252d3-0d43-4232-9d01-cf01a445567d-cn"
+    assert rec["funding_nature"] == "other"
+    assert rec["country_scope"] == "MULTI"
+    assert rec["governing_agency"] == "BEREC Office"
+    assert rec["official_notice_no"] == "BEREC/2026/OP/0007"
+    assert rec["schedule"]["deadline_at_utc"] == "2027-02-08T10:00:00Z"
+    assert rec["schedule"]["deadline_tz"] == "Europe/Brussels"
+    assert rec["schedule"]["is_rolling"] is False
+    assert rec["compliance"]["apply_url"].endswith("tender-details/c79252d3-0d43-4232-9d01-cf01a445567d-CN")
+    assert "missing_local_entity" in {d["code"] for d in rec["eligibility"]["disqualifiers"]}
+    dps = recs[1]
+    assert dps["schedule"]["is_rolling"] is True
+    assert dps["governing_agency"] == "European Commission (DG DIGIT)"
+    assert any("DPS" in c for c in dps["critical_caveats"])
+    # type=2 EuropeAid call never enters the tender feed
+    assert all("europeaid" not in r["canonical_id"] for r in recs)
+
+
+def test_eu_tender_fetch_desc_pass_stops_at_past_deadline():
+    grant_payload = {
+        "totalResults": 1,
+        "results": [
+            {
+                "metadata": _eu_meta(
+                    "HORIZON-EIC-2027-TEST",
+                    "EIC Accelerator Test Call",
+                    "2027-02-02T00:00:00.000+0000",
+                )
+            }
+        ],
+    }
+    tender_payload = {
+        "totalResults": 2,
+        "results": [
+            {
+                "metadata": _eu_tender_meta(
+                    "ab8fd6eb-17e5-4b17-818f-a22aaaecc538-CN",
+                    "Service Desk, Digital Workplace and other IT support services",
+                    "2027-01-06T10:00:00.000+0000",
+                    call="CONSILIUM/2026/OP/0018",
+                )
+            },
+            {
+                "metadata": _eu_tender_meta(
+                    "old-0002",
+                    "Software maintenance (past)",
+                    "2026-12-01T10:00:00.000+0000",
+                )
+            },
+        ],
+    }
+    bodies = []
+
+    def fake_post(url, body="", timeout=20, content_type="application/json"):
+        bodies.append(body)
+        if '"type":["0"]' in body:
+            return 200, json.dumps(tender_payload)
+        return 200, json.dumps(grant_payload)
+
+    res = l1_eu_funding.fetch(now=NOW, post=fake_post, tender_page_size=2)
+    assert res.coverage_status == "complete"
+    assert len(res.records) == 2
+    assert any(r["canonical_id"].startswith("eu-tender-") for r in res.records)
+    assert any(a.startswith("tenders p1: ok (2 results, 1 relevant open)") for a in res.attempts)
+    # second tender page must not be requested: page 1 already crossed the deadline
+    assert sum(1 for b in bodies if '"type":["0"]' in b) == 1
+    assert any("desc" in b or '"order":"DESC"' in b for b in bodies if '"type":["0"]' in b)
+
+
+def _sam_opp(
+    notice_id,
+    title,
+    deadline,
+    *,
+    posted="2026-12-20",
+    active="Yes",
+    otype="Solicitation",
+    solnum="W91-2027-001",
+    setaside=None,
+):
+    return {
+        "noticeId": notice_id,
+        "title": title,
+        "solicitationNumber": solnum,
+        "fullParentPathName": "DEPT OF DEFENSE.DEFENSE LOGISTICS AGENCY.DLA MARITIME.DLA WEAPONS SUPPORT",
+        "postedDate": posted,
+        "type": otype,
+        "baseType": otype,
+        "active": active,
+        "responseDeadLine": deadline,
+        "typeOfSetAsideDescription": setaside,
+        "naicsCode": "541512",
+        "description": f"https://api.sam.gov/prod/opportunities/v1/noticedesc?noticeid={notice_id}",
+        "uiLink": f"https://sam.gov/workspace/contract/opp/{notice_id}/view",
+        "pointOfContact": [
+            {"fullName": "Jane Doe", "email": "jane.doe@example.gov", "phone": "555-123-4567"}
+        ],
+    }
+
+
+def test_samgov_skipped_without_key(monkeypatch):
+    monkeypatch.delenv("SAM_GOV_API_KEY", raising=False)
+
+    def fetcher(url, timeout=20):
+        raise AssertionError("must not touch the network without a key")
+
+    res = l1_samgov.fetch(now=NOW, fetcher=fetcher)
+    assert res.coverage_status == "skipped"
+    assert res.records == []
+    assert "missing_key" in res.message
+    assert res.attempts == ["missing_key:SAM_GOV_API_KEY"]
+    # skipped summary is not mistaken for a coverage failure
+    assert res.summary()["coverage_status"] == "skipped"
+
+
+def test_samgov_select_and_parse_dates_setaside_pii():
+    items = [
+        _sam_opp(
+            "aa11bb22cc33dd44ee55ff6600112233",
+            "USAG-HI Information Technology Automation Management Support Services",
+            "2027-01-13T16:00:00-05:00",
+            setaside="Small Business Set Aside - Total",
+        ),
+        _sam_opp(
+            "bb11bb22cc33dd44ee55ff6600112233",
+            "Independent IT Contract Portfolio Review Support",
+            "2027-01-11T00:00:00-05:00",  # midnight placeholder
+            solnum="W91-2027-002",
+        ),
+        _sam_opp(
+            "cc11bb22cc33dd44ee55ff6600112233",
+            "CIO Adobe Software Renewal FY27",
+            "2027-01-12",  # bare date
+            solnum="W91-2027-003",
+        ),
+        _sam_opp("dd11", "Software Development Services (expired)", "2026-12-01"),
+        _sam_opp("ee11", "Cybersecurity Training Platform", "2027-03-01", active="No"),
+        _sam_opp("ff11", "ARCH Vault Toilet Pumping Service", "2027-03-01"),
+        _sam_opp("gg11", "Sole source IT services bridge", "2027-03-01"),
+        _sam_opp("hh11", "17--LOCKOUT ACTUATOR,AI", "2027-03-01"),
+    ]
+    selected = l1_samgov.select_opportunities(items, now=NOW)
+    by_id = {h["noticeId"]: h for h in selected}
+    assert set(by_id) == {
+        "aa11bb22cc33dd44ee55ff6600112233",
+        "bb11bb22cc33dd44ee55ff6600112233",
+        "cc11bb22cc33dd44ee55ff6600112233",
+    }
+
+    rec = l1_samgov.parse_opportunity(by_id["aa11bb22cc33dd44ee55ff6600112233"], now=NOW)
+    assert rec is not None
+    assert validate_record(rec) == []
+    assert rec["canonical_id"] == "us-samgov-aa11bb22cc33dd44ee55ff6600112233"
+    assert rec["country_scope"] == "US"
+    assert rec["funding_nature"] == "other"
+    assert rec["official_notice_no"] == "W91-2027-001"
+    assert rec["governing_agency"].startswith("DEPT OF DEFENSE · DEFENSE LOGISTICS AGENCY")
+    # explicit ET time -> UTC
+    assert rec["schedule"]["deadline_at_utc"] == "2027-01-13T21:00:00Z"
+    assert rec["schedule"]["deadline_tz"] == "America/New_York"
+    assert rec["schedule"]["open_at_utc"] == "2026-12-20T05:00:00Z"
+    assert rec["compliance"]["apply_url"].startswith("https://sam.gov/workspace/contract/opp/")
+    codes = {d["code"] for d in rec["eligibility"]["disqualifiers"]}
+    assert "missing_local_entity" in codes
+    assert "other" in codes  # Small Business set-aside
+    # PII from pointOfContact never enters the record
+    dumped = json.dumps(rec, ensure_ascii=False)
+    assert "jane.doe@example.gov" not in dumped and "555-123-4567" not in dumped
+    # description URL is not pasted into the summary
+    assert "https://api.sam.gov" not in rec["support_terms"]["summary"]
+
+    rec_mid = l1_samgov.parse_opportunity(by_id["bb11bb22cc33dd44ee55ff6600112233"], now=NOW)
+    assert rec_mid["schedule"]["deadline_at_utc"] == "2027-01-12T04:59:59Z"  # 2027-01-11 23:59:59 ET
+    assert any("날짜만 표기" in c for c in rec_mid["critical_caveats"])
+
+    rec_bare = l1_samgov.parse_opportunity(by_id["cc11bb22cc33dd44ee55ff6600112233"], now=NOW)
+    assert rec_bare["schedule"]["deadline_at_utc"] == "2027-01-13T04:59:59Z"  # 2027-01-12 23:59:59 ET
+    assert any("날짜만 표기" in c for c in rec_bare["critical_caveats"])
+
+
+def test_samgov_fetch_single_call_params_partial_and_no_key_leak():
+    payload = {
+        "totalRecords": 6090,
+        "limit": 1000,
+        "offset": 0,
+        "opportunitiesData": [
+            _sam_opp(
+                "aa11bb22cc33dd44ee55ff6600112233",
+                "Communications, Network, Engineering, Cybersecurity, and Information Technology Services",
+                "2027-01-08T14:00:00-07:00",
+            ),
+            _sam_opp("dd11", "Software Development Services (expired)", "2026-12-01"),
+        ]
+        + [
+            _sam_opp(f"zz{i:030d}", "Office Supplies Delivery", "2027-02-01")
+            for i in range(998)  # pad to limit=1000 so totalRecords=6090 is a sample
+        ],
+    }
+    calls = []
+
+    def fetcher(url, timeout=20):
+        calls.append(url)
+        return 200, json.dumps(payload)
+
+    res = l1_samgov.fetch(now=NOW, fetcher=fetcher, key="SAM_SECRET_KEY_123")
+    assert res.coverage_status == "partial"  # 1000 of 6090 -> sampled, fail-closed retention
+    assert len(res.records) == 1
+    assert len(calls) == 1  # quota-safe: one call per sweep
+    url = calls[0]
+    assert url.startswith(l1_samgov.SEARCH_URL + "?")
+    assert "api_key=SAM_SECRET_KEY_123" in url
+    assert "ptype=p" in url and "ptype=o" in url and "ptype=k" in url
+    assert "limit=1000" in url and "offset=0" in url
+    assert "rdlfrom=" in url and "rdlto=" in url
+    assert "postedFrom=" in url and "postedTo=" in url
+    # key never echoed in summary or attempts
+    assert "SAM_SECRET_KEY_123" not in json.dumps(res.summary(), ensure_ascii=False)
+    assert "SAM_SECRET_KEY_123" not in str(res.attempts)
+
+    def failing(url, timeout=20):
+        return 403, '{"message": "invalid api key"}'
+
+    bad = l1_samgov.fetch(now=NOW, fetcher=failing, key="SAM_SECRET_KEY_123")
+    assert bad.coverage_status == "failed"
+    assert "SAM_SECRET_KEY_123" not in str(bad.attempts)
+    assert any("403" in a for a in bad.attempts)

@@ -15,6 +15,19 @@ EU innovation programmes most relevant to startups/SMEs — Horizon Europe
 (incl. EIC), Digital Europe Programme and Innovation Fund — identified by the
 identifier prefix (HORIZON- / DIGITAL- / INNOVFUND-), and maps deadline,
 budget, programme and portal URL from the search metadata (no detail calls).
+
+A second pass collects EU institutional procurement tenders (portal search
+`type=0`, TED-linked tender-details pages), live-verified on 2026-12-30.
+Note: `type=2` is NOT startup/IT tenders — it is the EuropeAid external-action
+calls (development-cooperation calls for proposals in partner countries, e.g.
+EuropeAid/… and Prospect links) and it also indexes portal FAQs, so type=2 is
+deliberately not collected. Type=0 is the actual EU tenders (942 flagged open,
+~150 with a future deadline). Because a broad keyword search pulls in cleaning /
+catering / studies / technical-assistance notices, the tender pass keeps only
+notices whose TITLE names a software / IT / digital / AI / data / startup /
+innovation subject (TENDER_TECH_RE) and drops FAQ/guide/corrigendum documents
+(TENDER_DOC_RE) and off-topic titles (TENDER_EXCLUDE_RE) — 16 clean tenders
+from the live portal on 2026-12-30.
 """
 
 from __future__ import annotations
@@ -55,6 +68,72 @@ QUERY = {
 LANGUAGES = ["en"]
 SORT = {"field": "deadlineDate", "order": "ASC"}
 BOUNDARY = "seednow-eu-sedia-boundary"
+
+# EU institutional procurement tenders live under search type=0 (TED-linked
+# tender-details notices). type=2 is EuropeAid external-action calls + FAQs.
+TENDER_TYPE = "0"
+TENDER_MAX_PAGES = 3
+TENDER_PAGE_SIZE = 100
+TENDER_APPLY_BASE = (
+    "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/tender-details/"
+)
+TENDER_QUERY = {
+    "bool": {
+        "must": [
+            {"terms": {"type": [TENDER_TYPE]}},
+            {"terms": {"status": ["31094502"]}},
+        ]
+    }
+}
+# DESC so the furthest deadlines come first; the pass stops once a page crosses
+# "now" (only ~2 pages are needed for all future-dated open tenders).
+TENDER_SORT = {"field": "deadlineDate", "order": "DESC"}
+
+# Strict title relevance filter: keeps only IT / software / digital / AI / data /
+# startup-innovation tenders and excludes generic public-procurement noise.
+TENDER_TECH_RE = re.compile(
+    r"software|\bICT\b|IT services|IT support|IT infrastructure|IT hardware|information technology|"
+    r"digital workplace|\bdigital\b|data management|data analytics|big data|data cent(?:re|er)|"
+    r"artificial intelligence|\bAI\b|machine learning|\bcloud\b|cyber|SaaS|application development|"
+    r"information system|SharePoint|supercomputer|start[\s-]?up|scale[\s-]?up|entrepreneur|"
+    r"incubator|accelerator|innovation|e-?government|online safety|security assessment|"
+    r"software development|DevOps|data platform|data science|\bPKI\b",
+    re.I,
+)
+TENDER_EXCLUDE_RE = re.compile(
+    r"cleaning|catering|guard|reception|furniture|insurance|travel|translation|interpret|legal|audit|"
+    r"event|hotel|transport|waste|water|forest|maritime|survey|technical assistance|legislation|"
+    r"defence|firearms|destruction|mobile communication|works\b|laboratory|construction|rental|"
+    r"vehicle|fuel|medical|study\b|studies\b|communication services|supplies for|"
+    r"equipment to the benefit|partnership\b|instructional design|learning products|library|biblioteca",
+    re.I,
+)
+TENDER_DOC_RE = re.compile(
+    r"\bFAQ\b|frequently asked|guidelines?|corrigend|questions? (and|&) answers|user guide|manual\b", re.I
+)
+_TENDER_AGENCIES = {
+    "EUROHPC": "EuroHPC Joint Undertaking",
+    "CONSILIUM": "Council of the European Union",
+    "EUSPA": "EUSPA (EU Agency for the Space Programme)",
+    "EUROFOUND": "Eurofound",
+    "ETF": "European Training Foundation (ETF)",
+    "ENISA": "ENISA (EU Agency for Cybersecurity)",
+    "CLEANH2": "Clean Hydrogen Joint Undertaking",
+    "EC-CNECT": "European Commission (DG CONNECT)",
+    "BEREC": "BEREC Office",
+    "DIGIT": "European Commission (DG DIGIT)",
+    "FRONTEX": "Frontex (European Border and Coast Guard Agency)",
+    "LISA": "eu-LISA",
+    "EDA": "European Defence Agency",
+    "CURIA": "Court of Justice of the European Union",
+    "EUAA": "EUAA (EU Agency for Asylum)",
+    "EFCA": "EFCA (European Fisheries Control Agency)",
+    "EIGE": "EIGE",
+    "F4E": "Fusion for Energy (F4E)",
+    "OIB": "European Commission (OIB)",
+    "EP": "European Parliament",
+    "JRC": "European Commission (JRC)",
+}
 
 PROGRAMME_PREFIXES = ("HORIZON-", "DIGITAL-", "INNOVFUND-")
 PROGRAMMES = {
@@ -191,10 +270,10 @@ def build_url(page: int, page_size: int = PAGE_SIZE) -> str:
     )
 
 
-def build_multipart_body() -> tuple[str, str]:
+def build_multipart_body(query: dict[str, Any] | None = None, sort: dict[str, Any] | None = None) -> tuple[str, str]:
     """Deterministic multipart body; every part carries Content-Type: application/json."""
     chunks: list[str] = []
-    for name, obj in (("query", QUERY), ("languages", LANGUAGES), ("sort", SORT)):
+    for name, obj in (("query", QUERY if query is None else query), ("languages", LANGUAGES), ("sort", SORT if sort is None else sort)):
         payload = json.dumps(obj, sort_keys=True, separators=(",", ":"))
         chunks.append(
             f"--{BOUNDARY}\r\n"
@@ -372,6 +451,202 @@ def parse_eu_payload(
     return records
 
 
+def _tender_agency(call_id: str) -> str:
+    prefix = call_id.split("/")[0].strip().upper() if call_id else ""
+    if prefix in _TENDER_AGENCIES:
+        return _TENDER_AGENCIES[prefix]
+    if prefix:
+        return f"EU Funding & Tenders Portal · {prefix}"
+    return "European Union institutions"
+
+
+def parse_tender_payload(
+    payload: Any,
+    *,
+    now: datetime | None = None,
+    source_url: str = SEARCH_URL,
+) -> list[dict[str, Any]]:
+    """Map EU institutional procurement tenders (search type=0) to SeedNow records.
+
+    Only open (status 31094502), future-deadline, strictly IT/startup-relevant
+    tender notices are kept. type=2 (EuropeAid external calls) and FAQ / guide
+    documents are rejected.
+    """
+    if not isinstance(payload, dict):
+        return []
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return []
+    now_dt = _now_dt(now)
+    verified = now_iso(now)
+    records: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        meta = r.get("metadata")
+        if not isinstance(meta, dict):
+            continue
+        if str(_m1(meta, "type")).strip() != TENDER_TYPE:
+            continue
+        if str(_m1(meta, "status")).strip() != "31094502":
+            continue
+        identifier = _m1(meta, "identifier").strip()
+        if not identifier:
+            continue
+        title = _clean_text(_m1(meta, "title"))
+        if not title or TENDER_DOC_RE.search(title):
+            continue
+        if not TENDER_TECH_RE.search(title) or TENDER_EXCLUDE_RE.search(title):
+            continue
+        deadline_dt = _deadline_utc(_m1(meta, "deadlineDate"))
+        if deadline_dt is None or deadline_dt <= now_dt:
+            continue
+        slug = slugify(identifier)
+        cid = f"eu-tender-{slug}"[:120].rstrip("-") if slug else ""
+        if not cid or cid in seen:
+            continue
+        seen.add(cid)
+
+        call_id = _m1(meta, "callIdentifier").strip()
+        summary = _clean_text(_m1(meta, "description"), 400)
+        if not summary:
+            summary = f"{title} — EU Funding & Tenders Portal procurement notice."
+        open_dt = _parse_dt(_m1(meta, "startDate"))
+        url = _m1(meta, "url") or _m1(meta, "esST_URL")
+        if not (url.startswith("https://") and "/tender-details/" in url):
+            url = TENDER_APPLY_BASE + identifier
+        is_dps = bool(re.search(r"\bDPS\b|Dynamic Purchasing System", title, re.I))
+
+        caveats = [
+            "EU 기관 조달 입찰(procurement) 공고 — 지원금(grant)이 아닌 계약입니다.",
+            "참가 자격(EU/EEA 또는 WTO GPA 가입국 법인 등)·제출 서류·마감 시각은 원문 공고문에서 확인하세요.",
+            "마감 시각은 EU 포털 표기(브뤼셀 시간) 기준으로 변환한 값입니다.",
+        ]
+        if call_id:
+            caveats.append(f"공고번호: {call_id}")
+        if is_dps:
+            caveats.append(
+                "Dynamic Purchasing System(DPS) — 마감일은 DPS 운영 종료일이며 기간 내 상시 참가 신청을 받습니다."
+            )
+        disqualifiers = [
+            {
+                "code": "missing_local_entity",
+                "reason": "EU 기관 조달 입찰 — EU/EEA 또는 WTO GPA 가입국 법인 등 참가 자격은 원문 공고문에서 확인",
+                "source_url": url,
+            }
+        ]
+        try:
+            rec = make_record(
+                canonical_id=cid,
+                title=title,
+                layer=LAYER,
+                country_scope="MULTI",
+                target_nationality=["foreign_entity"],
+                audience_role="founder_company",
+                funding_nature="other",
+                governing_agency=_tender_agency(call_id),
+                executing_agency=call_id or None,
+                official_notice_no=call_id or identifier,
+                repayable=False,
+                equity_required=False,
+                status="open",
+                open_at_utc=_iso(open_dt),
+                deadline_at_utc=_iso(deadline_dt),
+                deadline_raw=_m1(meta, "deadlineDate") or None,
+                deadline_tz="Europe/Brussels",
+                is_rolling=is_dps,
+                early_close_risk=False,
+                max_amount_krw=None,
+                max_amount_currency="EUR",
+                support_summary=summary,
+                founder_stages=["any"],
+                regions=["유럽연합 (EU)", "전 세계"],
+                domains=_domains(title, summary, {}),
+                disqualifiers=disqualifiers,
+                visa_requirements=[],
+                critical_caveats=caveats,
+                license_kogl="UNSPECIFIED_FACT_ONLY",
+                verified_at_utc=verified,
+                apply_url=url,
+                sources=[
+                    {
+                        "url": source_url,
+                        "kind": "official_api",
+                        "title": "EU Funding & Tenders Search API (SEDIA, public)",
+                        "verified_at_utc": verified,
+                    },
+                    {
+                        "url": url,
+                        "kind": "official_page",
+                        "title": "EU Funding & Tenders Portal — tender details",
+                        "verified_at_utc": verified,
+                    },
+                ],
+                authority_verified=True,
+            )
+        except Exception:
+            continue
+        records.append(rec)
+    return records
+
+
+def _collect_tenders(
+    post_fn,
+    *,
+    now: datetime | None,
+    max_pages: int,
+    page_size: int,
+    attempts: list[str],
+) -> tuple[list[dict[str, Any]], int, bool, int | None, bool]:
+    """Run the type=0 tender pass.
+
+    Returns (records, pages_ok, complete, total_results, failed).
+    """
+    body, content_type = build_multipart_body(TENDER_QUERY, TENDER_SORT)
+    now_dt = _now_dt(now)
+    records: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    pages_ok = 0
+    total_results: int | None = None
+    for page in range(1, max_pages + 1):
+        status, text = post_fn(build_url(page, page_size), body, 30, content_type)
+        if status != 200 or not text:
+            attempts.append(f"tenders p{page}: http {status or 'network'}")
+            return records, pages_ok, False, total_results, pages_ok == 0
+        payload = parse_json(text)
+        if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+            attempts.append(f"tenders p{page}: unexpected response shape")
+            return records, pages_ok, False, total_results, pages_ok == 0
+        results = payload["results"]
+        total = payload.get("totalResults")
+        if isinstance(total, int) and total_results is None:
+            total_results = total
+        pages_ok += 1
+        page_recs = parse_tender_payload(payload, now=now, source_url=SEARCH_URL)
+        for rec in page_recs:
+            cid = rec["canonical_id"]
+            if cid in seen:
+                continue
+            seen.add(cid)
+            records.append(rec)
+        attempts.append(f"tenders p{page}: ok ({len(results)} results, {len(page_recs)} relevant open)")
+        if not results or len(results) < page_size:
+            return records, pages_ok, True, total_results, False
+        # deadlines are DESC: once a page crosses "now", everything later is closed
+        crossed = False
+        for r in results:
+            if not isinstance(r, dict):
+                continue
+            dt = _parse_dt(_m1(r.get("metadata") or {}, "deadlineDate"))
+            if dt is not None and dt <= now_dt:
+                crossed = True
+                break
+        if crossed:
+            return records, pages_ok, True, total_results, False
+    return records, pages_ok, False, total_results, False
+
+
 def fetch(
     now=None,
     *,
@@ -379,6 +654,9 @@ def fetch(
     post=None,
     max_pages: int = MAX_PAGES,
     page_size: int = PAGE_SIZE,
+    include_tenders: bool = True,
+    tender_max_pages: int = TENDER_MAX_PAGES,
+    tender_page_size: int = TENDER_PAGE_SIZE,
 ) -> AdapterResult:
     attempts: list[str] = []
     post_fn = post if post is not None else post_for(fetcher)
@@ -427,16 +705,39 @@ def fetch(
             exhausted = True
             break
 
-    if pages_ok == 0:
+    grants_complete = exhausted or (total_results is not None and pages_ok * page_size >= total_results)
+
+    tender_records: list[dict[str, Any]] = []
+    tender_pages_ok = 0
+    tender_complete = True
+    tender_total: int | None = None
+    tender_failed = False
+    if include_tenders:
+        tender_records, tender_pages_ok, tender_complete, tender_total, tender_failed = _collect_tenders(
+            post_fn, now=now, max_pages=tender_max_pages, page_size=tender_page_size, attempts=attempts
+        )
+
+    if pages_ok == 0 and tender_pages_ok == 0:
         return AdapterResult(ADAPTER, LAYER, "failed", [], "EU Funding & Tenders search failed", attempts)
 
-    complete = exhausted or (total_results is not None and pages_ok * page_size >= total_results)
-    if not records:
-        coverage = "empty" if complete else "partial"
+    complete = pages_ok > 0 and grants_complete and not tender_failed and tender_complete
+    all_records = records + tender_records
+    if not all_records:
+        if complete:
+            coverage = "empty"
+        elif pages_ok > 0 or tender_pages_ok > 0:
+            coverage = "partial"
+        else:
+            coverage = "failed"
     else:
         coverage = "complete" if complete else "partial"
     message = (
         f"SEDIA search ok ({pages_ok} page(s), totalResults={total_results}), "
         f"{len(records)} active Horizon/Digital/Innovation Fund topic(s)"
     )
-    return AdapterResult(ADAPTER, LAYER, coverage, records, message, attempts)
+    if include_tenders:
+        message += (
+            f"; tenders {tender_pages_ok} page(s), totalResults={tender_total}, "
+            f"{len(tender_records)} relevant open"
+        )
+    return AdapterResult(ADAPTER, LAYER, coverage, all_records, message, attempts)
