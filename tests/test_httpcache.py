@@ -477,7 +477,7 @@ def test_repo_safety_guards_for_cache(root: Path):
     gitignore = (root / ".gitignore").read_text(encoding="utf-8")
     assert ".cache/" in gitignore.splitlines()
     workflow = (root / ".github/workflows/collect.yml").read_text(encoding="utf-8")
-    assert "actions/cache@v4" in workflow
+    assert "actions/cache@v5" in workflow
     assert ".cache/http" in workflow
     cache_step = workflow.split("Restore HTTP response cache", 1)[1]
     key_block = cache_step.split("Collect + build", 1)[0]

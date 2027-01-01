@@ -117,7 +117,7 @@ docker compose -f docker-compose.example.yml up -d
 
 Endpoints: `/health`, `/v1/active.json`, `/v1/feeds/active.xml`, `/v1/feeds/deadlines.ics`, `/` (bilingual EN/KO UI).
 
-**HTTP response cache**: the collector caches public-API responses under `.cache/http/` (gitignored, restored across runs by `actions/cache@v4` in `collect.yml`) to save API call quota. Keys are `sha256` hashes of the URL with `serviceKey`/`crtfcKey` redacted, so API keys never appear in cache file names, file contents or logs. TTL defaults: list endpoints 6 h, detail endpoints 24 h, with `If-None-Match` / `If-Modified-Since` revalidation on stale entries. Tune with `SEEDNOW_CACHE_TTL_LIST`, `SEEDNOW_CACHE_TTL_DETAIL`, `SEEDNOW_CACHE_DIR`, or disable with `SEEDNOW_CACHE_DISABLED=1`.
+**HTTP response cache**: the collector caches public-API responses under `.cache/http/` (gitignored, restored across runs by `actions/cache@v5` in `collect.yml`) to save API call quota. Keys are `sha256` hashes of the URL with `serviceKey`/`crtfcKey` redacted, so API keys never appear in cache file names, file contents or logs. TTL defaults: list endpoints 6 h, detail endpoints 24 h, with `If-None-Match` / `If-Modified-Since` revalidation on stale entries. Tune with `SEEDNOW_CACHE_TTL_LIST`, `SEEDNOW_CACHE_TTL_DETAIL`, `SEEDNOW_CACHE_DIR`, or disable with `SEEDNOW_CACHE_DISABLED=1`.
 
 ---
 

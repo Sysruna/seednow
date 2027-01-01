@@ -23,9 +23,9 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -37,7 +37,7 @@ jobs:
       # no secret or API key ever enters the cache key or the cache files
       # (seednow.httpcache hashes serviceKey/crtfcKey out of URLs).
       - name: Restore HTTP response cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .cache/http
           key: seednow-http-cache-${{ runner.os }}-${{ hashFiles('src/seednow/httpcache.py', 'src/seednow/adapters/*.py') }}-${{ github.run_id }}
@@ -59,6 +59,7 @@ jobs:
             [ -f dist/deadlines.ics ] && mv -f dist/deadlines.ics dist/feeds/deadlines.ics || true
             [ -f dist/active.json ] && cp dist/active.json /tmp/seednow-prev/active.json || true
             [ -f dist/manifest.json ] && cp dist/manifest.json /tmp/seednow-prev/manifest.json || true
+            [ -f dist/tombstones.jsonl ] && cp dist/tombstones.jsonl /tmp/seednow-prev/tombstones.jsonl || true
             echo "baseline seeded from data-latest"
           else
             echo "no prior data-latest release found"
@@ -88,7 +89,8 @@ jobs:
           if os.environ.get("SEEDNOW_ALLOW_DROP") == "1":
               print("DROP_GUARD_BYPASSED via SEEDNOW_ALLOW_DROP=1")
               sys.exit(0)
-          prev_p = pathlib.Path("/tmp/seednow-prev/active.json")
+          prev_dir = pathlib.Path(os.environ.get("SEEDNOW_PREV_DIR", "/tmp/seednow-prev"))
+          prev_p = prev_dir / "active.json"
           new_p = pathlib.Path("dist/active.json")
           if not prev_p.is_file():
               print("DROP_GUARD_SKIP: no previous baseline")
@@ -116,13 +118,15 @@ jobs:
           rep_p = pathlib.Path("dist/collect_report.json")
           rep = json.loads(rep_p.read_text(encoding="utf-8")) if rep_p.is_file() else {}
           src_status = {}
-          for item in (rep.get("sources") or []):
+          for item in (rep.get("adapters") or rep.get("sources") or []):
               ad = item.get("adapter")
               if ad:
                   src_status[ad] = str(item.get("coverage_status") or item.get("status") or "unknown")
-          prev_tomb = jsonl_count(pathlib.Path("/tmp/seednow-prev/tombstones.jsonl"))
+          prev_tomb_p = prev_dir / "tombstones.jsonl"
+          prev_tomb = jsonl_count(prev_tomb_p)
           new_tomb = jsonl_count(pathlib.Path("dist/tombstones.jsonl"))
-          print(f"DROP_GUARD total: {pt} -> {nt} | tombstones: {prev_tomb} -> {new_tomb} | sources prev={ps} new={ns}")
+          tomb_baseline = prev_tomb_p.is_file()
+          print(f"DROP_GUARD total: {pt} -> {nt} | tombstones(baseline={tomb_baseline}): {prev_tomb} -> {new_tomb} | sources prev={ps} new={ns}")
           if pt >= 50 and nt < pt * 0.70:
               sys.exit(f"ABORT: total active_founders dropped >30% ({pt} -> {nt})")
           for k, pv in ps.items():
@@ -133,12 +137,13 @@ jobs:
                   healthy_expiry = (
                       nt >= pt * 0.90
                       and src_status.get(k) == "complete"
+                      and tomb_baseline
                       and new_tomb >= prev_tomb
                   )
                   if healthy_expiry:
                       print(f"DROP_GUARD_WARN: natural expiry rollover on {k} ({pv} -> {nv}); total={pt}->{nt}, coverage=complete, tombstones={prev_tomb}->{new_tomb}")
                   else:
-                      sys.exit(f"ABORT: source {k} dropped >30% ({pv} -> {nv}, coverage={src_status.get(k)}, total={pt}->{nt}, tombstones={prev_tomb}->{new_tomb})")
+                      sys.exit(f"ABORT: source {k} dropped >30% ({pv} -> {nv}, coverage={src_status.get(k)}, total={pt}->{nt}, tombstones(baseline={tomb_baseline})={prev_tomb}->{new_tomb})")
           PY
 
       - name: Publish data-latest release (replace assets)

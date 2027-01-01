@@ -4,7 +4,7 @@ Saves public-API call quota (data.go.kr / bizinfo daily limits) while keeping
 the collector's behaviour identical for callers:
 
   - entries live under ``.cache/http/`` (gitignored; restored/saved by
-    ``actions/cache@v4`` in ``collect.yml``)
+    ``actions/cache@v5`` in ``collect.yml``)
   - the cache key and file name are a sha256 of the request URL **after secret
     query parameters (serviceKey, crtfcKey, ...) are replaced with REDACTED**,
     so no API key ever lands in a file name, file content, stat or log line
