@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      allow_drop:
+        description: "Bypass sudden-drop guard for this run only (verified calendar rollover)"
+        type: boolean
+        required: false
+        default: false
 
 # queue instead of cancelling an in-flight run
 concurrency:
@@ -75,7 +81,7 @@ jobs:
 
       - name: Sudden-drop deployment guard (>= 30% drop blocks release overwrite)
         env:
-          SEEDNOW_ALLOW_DROP: ${{ vars.SEEDNOW_ALLOW_DROP || '0' }}
+          SEEDNOW_ALLOW_DROP: ${{ inputs.allow_drop && '1' || vars.SEEDNOW_ALLOW_DROP || '0' }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib, sys
@@ -101,14 +107,38 @@ jobs:
                   else: k = "l5_yaml"
                   by_src[k] = by_src.get(k, 0) + 1
               return len(recs), by_src
+          def jsonl_count(path):
+              if not path.is_file():
+                  return 0
+              return sum(1 for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip())
           pt, ps = counts(prev_p)
           nt, ns = counts(new_p)
-          print(f"DROP_GUARD total: {pt} -> {nt} | sources prev={ps} new={ns}")
+          rep_p = pathlib.Path("dist/collect_report.json")
+          rep = json.loads(rep_p.read_text(encoding="utf-8")) if rep_p.is_file() else {}
+          src_status = {}
+          for item in (rep.get("sources") or []):
+              ad = item.get("adapter")
+              if ad:
+                  src_status[ad] = str(item.get("coverage_status") or item.get("status") or "unknown")
+          prev_tomb = jsonl_count(pathlib.Path("/tmp/seednow-prev/tombstones.jsonl"))
+          new_tomb = jsonl_count(pathlib.Path("dist/tombstones.jsonl"))
+          print(f"DROP_GUARD total: {pt} -> {nt} | tombstones: {prev_tomb} -> {new_tomb} | sources prev={ps} new={ns}")
           if pt >= 50 and nt < pt * 0.70:
               sys.exit(f"ABORT: total active_founders dropped >30% ({pt} -> {nt})")
           for k, pv in ps.items():
-              if pv >= 15 and ns.get(k, 0) < pv * 0.70:
-                  sys.exit(f"ABORT: source {k} dropped >30% ({pv} -> {ns.get(k, 0)})")
+              nv = ns.get(k, 0)
+              if pv >= 15 and nv < pv * 0.50:
+                  sys.exit(f"ABORT: source {k} dropped >50% ({pv} -> {nv})")
+              if pv >= 15 and nv < pv * 0.70:
+                  healthy_expiry = (
+                      nt >= pt * 0.90
+                      and src_status.get(k) == "complete"
+                      and new_tomb >= prev_tomb
+                  )
+                  if healthy_expiry:
+                      print(f"DROP_GUARD_WARN: natural expiry rollover on {k} ({pv} -> {nv}); total={pt}->{nt}, coverage=complete, tombstones={prev_tomb}->{new_tomb}")
+                  else:
+                      sys.exit(f"ABORT: source {k} dropped >30% ({pv} -> {nv}, coverage={src_status.get(k)}, total={pt}->{nt}, tombstones={prev_tomb}->{new_tomb})")
           PY
 
       - name: Publish data-latest release (replace assets)
