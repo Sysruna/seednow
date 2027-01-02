@@ -120,7 +120,7 @@ class FakeGh:
         if cmd[:3] == ["release", "delete-asset", TAG]:
             name = cmd[3]
             if name not in self.assets:
-                return 1, "", "asset not found"
+                return 1, "", f"asset {name} not found in release {TAG}"
             del self.assets[name]
             return 0, "", ""
         if cmd[0] == "api" and cmd[1:3] == ["-X", "PATCH"] and "/releases/assets/" in cmd[3]:
@@ -297,6 +297,58 @@ def test_permanent_upload_error_fails_fast_without_retry(tmp_path):
     assert "HTTP 403" in str(exc.value)
     assert len([c for c in gh.calls if c[:2] == ["release", "upload"]]) == 1
     assert gh.assets["manifest.json"]["size"] == 5
+
+
+def test_delete_http_500_that_actually_deleted_succeeds_on_not_found_retry(tmp_path):
+    """Regression for run 53305955399: delete replies HTTP 500 after the server
+    already removed the asset; the retry sees 404/"not found" and must count as
+    success so the staged copy is renamed to the final name instead of aborting."""
+    dist = _make_dist(tmp_path)
+    gh = FakeGh(
+        old_assets={
+            "tombstones.jsonl": len(DIST_FILES["tombstones.jsonl"]),
+            "active.json": 111,
+        }
+    )
+    gh.fail_next(
+        "delete-asset data-latest tombstones.jsonl",
+        "HTTP 500 (https://api.github.com/repos/Sysruna/seednow/releases/assets/988104498)",
+        land=True,
+    )
+    sleeps, logs = [], []
+    pub = _publisher(dist, gh, sleeps=sleeps, logs=logs)
+    rows = pub.publish()
+
+    assert sleeps == [2]
+    assert len(rows) == 9
+    deletes = [
+        c
+        for c in gh.calls
+        if c[:3] == ["release", "delete-asset", TAG] and c[3] == "tombstones.jsonl"
+    ]
+    assert len(deletes) == 2
+    assert sorted(gh.assets) == sorted(EXPECTED_NAMES)
+    assert gh.assets["tombstones.jsonl"]["size"] == len(DIST_FILES["tombstones.jsonl"])
+    assert not [n for n in gh.assets if ".pending-" in n]
+    assert any(m.startswith("PUBLISH_VERIFIED: 9/9") for m in logs)
+
+
+def test_rename_landed_before_error_is_accepted_despite_followup_conflict(tmp_path):
+    dist = _make_dist(tmp_path)
+    gh = FakeGh(old_assets={})
+    # First PATCH applies the rename then loses its response (HTTP 500);
+    # the retry then answers a permanent-looking 422 already_exists.
+    gh.fail_next("PATCH", "HTTP 500: Internal Server Error", land=True)
+    gh.fail_next("PATCH", "HTTP 422: Validation Failed (already_exists)")
+    sleeps, logs = [], []
+    pub = _publisher(dist, gh, sleeps=sleeps, logs=logs)
+    pub.publish()
+
+    assert sleeps == [2]
+    assert sorted(gh.assets) == sorted(EXPECTED_NAMES)
+    assert not [n for n in gh.assets if ".pending-" in n]
+    assert any("already landed despite error" in m for m in logs)
+    assert any(m.startswith("PUBLISH_VERIFIED: 9/9") for m in logs)
 
 
 def test_transient_rename_error_is_retried(tmp_path):

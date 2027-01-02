@@ -15,11 +15,15 @@ retrying, verified publish:
    and downloadable while its replacement uploads.
 3. Only after the staged upload is confirmed (name + exact byte size) is the
    old asset deleted and the staged one renamed to the final asset name, so the
-   public URLs `releases/download/data-latest/<name>` never change.
+   public URLs `releases/download/data-latest/<name>` never change. Deleting
+   the old asset is idempotent: if it is already gone (HTTP 404 / "not found",
+   e.g. a transient HTTP 500 whose response was lost after GitHub did delete
+   it), that counts as success and the rename proceeds.
 4. Every GitHub call is retried with exponential backoff on transient failures
    (HTTP 5xx / 429 / network timeouts). Permanent 4xx errors fail fast. If an
-   upload's response was lost after the bytes landed, the retry notices the
-   staged asset and continues instead of uploading twice.
+   upload's or rename's response was lost after the change landed, the retry /
+   reconciliation notices the resulting state and continues instead of redoing
+   the work or failing on the follow-up error.
 5. After publishing, the release asset list is re-read and all 9 required
    assets must be present, non-empty, `uploaded`, and exactly the local byte
    size. Any mismatch fails the job with a clear list of problems.
@@ -244,6 +248,27 @@ class Publisher:
         current = assets.get(staged_name)
         return bool(current) and int(current.get("size") or 0) == expected_size
 
+    def _rename_landed(
+        self, release_id: int, staged: dict[str, Any], name: str, expected_size: int
+    ) -> bool:
+        """True when the staged asset (same id) already carries its final name.
+
+        A PATCH rename keeps the asset id, so if a transient error's response was
+        lost after GitHub applied the rename, the release already holds the new
+        bytes under `name`. A later retry may then fail (e.g. HTTP 422 already
+        exists / 404) even though the desired state is reached.
+        """
+        try:
+            assets = {a["name"]: a for a in self.list_assets(release_id)}
+            landed = assets.get(name)
+        except PublishError:
+            return False
+        return (
+            bool(landed)
+            and int(landed.get("id") or 0) == int(staged.get("id") or 0)
+            and int(landed.get("size") or 0) == expected_size
+        )
+
     def upload_staged(
         self, release_id: int, staged_path: Path, staged_name: str, expected_size: int
     ) -> None:
@@ -304,8 +329,12 @@ class Publisher:
                 f"staged asset {staged_name} missing, incomplete or wrong size after upload: {staged}"
             )
         if name in assets:
+            # Deleting the old asset is idempotent: GitHub may have applied an
+            # earlier delete attempt that answered with a transient HTTP 500, so
+            # the retry can see 404 / "not found". Treat that as success and go
+            # on to rename the staged copy to the final name.
             try:
-                self.delete_asset(name)
+                self.delete_asset(name, missing_ok=True)
             except PublishError:
                 # Roll the staged copy back so the release keeps its previous asset.
                 try:
@@ -316,10 +345,15 @@ class Publisher:
         try:
             self.rename_asset(int(staged["id"]), name)
         except PublishError as exc:
-            raise PublishError(
-                f"renaming staged asset {staged_name} to {name} failed: {exc} "
-                f"(the new bytes remain in the release as {staged_name})"
-            ) from exc
+            if self._rename_landed(release_id, staged, name, size):
+                self.log(
+                    f"  rename of {staged_name} to {name} already landed despite error: {exc}"
+                )
+            else:
+                raise PublishError(
+                    f"renaming staged asset {staged_name} to {name} failed: {exc} "
+                    f"(the new bytes remain in the release as {staged_name})"
+                ) from exc
         self.log(f"published {name} ({size} bytes)")
 
     def verify(
