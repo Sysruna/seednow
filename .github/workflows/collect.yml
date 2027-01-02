@@ -146,28 +146,17 @@ jobs:
                       sys.exit(f"ABORT: source {k} dropped >30% ({pv} -> {nv}, coverage={src_status.get(k)}, total={pt}->{nt}, tombstones(baseline={tomb_baseline})={prev_tomb}->{new_tomb})")
           PY
 
-      - name: Publish data-latest release (replace assets)
+      - name: Publish data-latest release (staged · retry · verify 9 assets)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="data-latest"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "SeedNow data (latest)" \
-              --notes "Auto-built by collect.yml from ${GITHUB_SHA}. Data: CC BY 4.0 (SeedNow / Sysruna)."
-          fi
-          # gh release upload rejects 0-byte assets (empty JSONL is legitimate) — skip them
-          files=()
-          for f in \
-            dist/active_founders.jsonl \
-            dist/active_operators.jsonl \
-            dist/upcoming_watchlist.jsonl \
-            dist/tombstones.jsonl \
-            dist/active.json \
-            dist/grants_active.sqlite \
-            dist/manifest.json \
-            dist/feeds/active.xml \
-            dist/feeds/deadlines.ics; do
-            if [ -s "$f" ]; then files+=("$f"); else echo "skip empty asset: $f"; fi
-          done
-          gh release upload "$TAG" "${files[@]}" --clobber
+          # scripts/publish_release.py: pre-checks all 9 dist artifacts (non-empty),
+          # uploads each under a temporary staged name (existing asset stays live),
+          # retries transient GitHub errors with backoff, swaps name only after the
+          # staged upload is confirmed, and verifies all 9 assets + sizes after.
+          python3 scripts/publish_release.py \
+            --dist dist \
+            --tag data-latest \
+            --repo "$GITHUB_REPOSITORY" \
+            --run-id "${GITHUB_RUN_ID:-local}"
